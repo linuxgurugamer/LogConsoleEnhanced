@@ -31,7 +31,7 @@
 1:LogConsoleEnhanced, LogConsoleEnhanced.version
 
 # 2:PROJNAME, PROJFILE, VERSIONFILE, PLUGINSFOLDER
-2:KSPDev_Utils,KSPDev_Utils/KSPDev_Utils.csproj,KSPDev_Utils.version,GameData/LogConsoleEnhanced/Plugins
+2:KSPDev_Utils,KSPDev_Utils/KSPDev_Utils.csproj,LogConsoleEnhanced.version,GameData/LogConsoleEnhanced/Plugins
 2:LogConsoleEnhanced,LogConsoleEnhanced/LogConsoleEnhanced.csproj,LogConsoleEnhanced.version,GameData/LogConsoleEnhanced/Plugins
 
 # 3:SOURCEFILE, DESTDIR
