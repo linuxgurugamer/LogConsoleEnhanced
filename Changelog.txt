@@ -1,0 +1,11 @@
+Changelog
+
+0.0.1
+	initial release
+	Started with KSPDev_LogConsole from @ihsoft
+		Fixed bugs
+		Enhanced filters
+		Added tabs 
+		Added settings page
+		Integrated Exception Detector Enhanced
+		Integrated Notes2Log
