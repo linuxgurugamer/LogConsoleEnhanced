@@ -47,6 +47,7 @@ public class LogRecord {
 
   /// <summary>Number of logs merged into this record so far.</summary>   
   int mergedLogs = 1;
+  internal int RepetitionCount { get { return mergedLogs; } }
   
   /// <summary>A lazzy cache for the log hash code.</summary>
   int? similarityHash;

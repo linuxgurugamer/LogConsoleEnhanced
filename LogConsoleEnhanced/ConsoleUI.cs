@@ -15,7 +15,7 @@ namespace KSPDev.LogConsoleEnhanced {
 /// <summary>A console to display Unity's debug logs in-game.</summary>
 [KSPAddon(KSPAddon.Startup.Instantly, true /*once*/)]
 [PersistentFieldsFileAttribute("LogConsoleEnhanced/PluginData/settings.cfg", "UI")]
-[PersistentFieldsFileAttribute("KSPDev/LogConsoleEnhanced/Plugins/PluginData/session.cfg", "UI",
+[PersistentFieldsFileAttribute(SessionSettingsMigration.SessionPath, "UI",
                                StdPersistentGroups.SessionGroup)]
 sealed partial class ConsoleUI : MonoBehaviour {
   #region Session settings
@@ -136,9 +136,6 @@ sealed partial class ConsoleUI : MonoBehaviour {
   /// <summary>Actual screen position of the console window.</summary>
   static Rect windowRect;
   bool windowGeometryInitialized;
-
-  /// <summary>A title bar location.</summary>
-  static Rect titleBarRect = new Rect(0, 0, 10000, 20);
 
   /// <summary>Style to draw a control of the minimum size.</summary>
   static readonly GUILayoutOption MinSizeLayout = GUILayout.ExpandWidth(false);
@@ -298,6 +295,11 @@ sealed partial class ConsoleUI : MonoBehaviour {
     if (maximumDisplayedRows < 1 || maximumDisplayedRows > 100000) {
       maximumDisplayedRows = DefaultLogsPerPage;
     }
+    try {
+      SessionSettingsMigration.Migrate(KSPUtil.ApplicationRootPath);
+    } catch (Exception ex) {
+      Debug.LogWarning("LogConsoleEnhanced could not migrate session.cfg: " + ex.Message);
+    }
     ConfigAccessor.ReadFieldsInType(
         typeof(ConsoleUI), this, group: StdPersistentGroups.SessionGroup);
     temporaryHighlightMatches = null;
@@ -321,6 +323,7 @@ sealed partial class ConsoleUI : MonoBehaviour {
 
   /// <summary>Only stores the session settings.</summary>
   void OnDestroy() {
+    if (exportCancellation != null) exportCancellation.Cancel();
     exceptionMonitor.Stop();
     SaveWindowSession();
     ReleasePresentationResources();
@@ -329,6 +332,7 @@ sealed partial class ConsoleUI : MonoBehaviour {
 
   /// <summary>Actually renders the console window.</summary>
   void OnGUI() {
+    if (Event.current.type == EventType.Layout) PollExportJob();
     // Init skin styles.
     PreparePresentationStyles();
 
@@ -347,6 +351,7 @@ sealed partial class ConsoleUI : MonoBehaviour {
       }
       if (!isConsoleVisible) {
         confirmDiskCleanup = false;
+        GuiActionCloseExportWindow();
         if (quickFilterInputEnabled) {
           GuiActionAcceptQuickFilter();
         }
@@ -402,6 +407,7 @@ sealed partial class ConsoleUI : MonoBehaviour {
         silenceWindowRect = ClickThruBlocker.GUILayoutWindow(
             SilenceWindowId, silenceWindowRect, GUISilenceRulesWindow, "Manage Silence Rules");
       }
+      if (exportWindowOpen) DrawExportWindow();
     }
   }
 
@@ -414,6 +420,7 @@ sealed partial class ConsoleUI : MonoBehaviour {
     // Only show the logs snapshot when it's safe to change the GUI layout.
     if (guiActions.ExecutePendingGuiActions()) {
       UpdateLogsView();
+      RefreshExportPreviewIfNeeded();
       RefreshSilenceUI();
       // Fixed window bounds and an expanding scroll view keep the toolbar accessible.
       isToolbarAtTheBottom = true;
@@ -435,7 +442,9 @@ sealed partial class ConsoleUI : MonoBehaviour {
     } finally {
       GUILayout.EndArea();
     }
-    GUI.DragWindow(new Rect(0, 0, windowRect.width, 20));
+    // Controls and the resize grip get first chance to consume mouse events.
+    // Unclaimed space anywhere in the window can initiate a drag.
+    GUI.DragWindow();
   }
 
   void GUIDrawLogTab() {
@@ -567,6 +576,8 @@ sealed partial class ConsoleUI : MonoBehaviour {
           guiActions.Add(GuiActionClearLogs);
         }
 
+        if (GUILayout.Button("Clear marks (" + exportSelectedIds.Count + ")", MinSizeLayout))
+          guiActions.Add(() => { exportSelectedIds.Clear(); exportRefreshPending = true; });
         // Log mode selection. 
         GUI.changed = false;
         var showMode = GUILayout.SelectionGrid(
@@ -874,6 +885,7 @@ sealed partial class ConsoleUI : MonoBehaviour {
   }
 
   void GuiActionClearLogs() {
+    exportSelectedIds.Clear();
     GuiActionSetPaused(false);
     var currentAggregator = GetCurrentAggregator();
     currentAggregator.FlushBufferedLogs();
@@ -883,6 +895,7 @@ sealed partial class ConsoleUI : MonoBehaviour {
   
   void GuiActionSelectLog(int newSelectedId) {
     selectedLogRecordId = newSelectedId;
+    if (exportWindowOpen && exportScope == ExportScope.Selected) exportRefreshPending = true;
   }
   
   void GuiActionAddSilence(string pattern, bool isPrefix) {
@@ -896,6 +909,7 @@ sealed partial class ConsoleUI : MonoBehaviour {
   }
 
   void GuiActionSetMode(ShowMode mode) {
+    if (mode != logShowMode) exportSelectedIds.Clear();
     logShowMode = mode;
     GuiActionSetPaused(false);  // New mode invalidates the snapshot.
     logsViewChanged = true;

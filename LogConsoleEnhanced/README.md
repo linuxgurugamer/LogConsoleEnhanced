@@ -86,7 +86,7 @@ the main menu. See the root README for migration from the former install folder.
 
 # Versioning
 
-The current release is 0.0.1.0. Edit the root LogConsoleEnhanced.version (the canonical
+The current release is 0.0.1.1. Edit the root LogConsoleEnhanced.version (the canonical
 version). A build synchronizes both GameData copies of LogConsoleEnhanced.version,
 then copies the nested version file to the output and the configured deployment
 folder. AssemblyVersion.tt, located in Source, generates AssemblyVersion.cs
@@ -107,3 +107,6 @@ See [Console settings](SETTINGS.md) for resizing, horizontal scrolling, highligh
 The third tab integrates the supplied Notes2Log editor and its Unity log
 markers, without a separate addon, toolbar icon, or extra assembly.
 See [Notes and disk logs](NOTES_AND_DISK_LOGS.md) for operation and migration.
+
+# Data export
+See [Export Data, Phase 1](EXPORT_DATA.md) for the shared setup window and preview behavior.

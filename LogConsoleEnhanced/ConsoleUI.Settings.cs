@@ -127,7 +127,7 @@ sealed partial class ConsoleUI {
         guiActions.Add(() => { settingsWindowOpen = false; settingsDraft = null; });
       }
     }
-    GUI.DragWindow(new Rect(0, 0, settingsWindowRect.width, 20));
+    GUI.DragWindow();
   }
 
   static string SettingsField(string label, string value) {

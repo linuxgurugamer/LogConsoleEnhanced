@@ -1,3 +1,45 @@
+# 0.0.2.3
+* Apply the existing solid-background toggle and background color to Export Data, including export progress. Keep Settings always opaque.
+
+# 0.0.2.2
+* Allow dragging from any unused area in the console, settings, silence-rule and export windows, including the export progress view. Preserve interactive controls and the console resize grip.
+
+# 0.0.2.1
+* Remove the runtime System.IO.Compression assembly dependency implicated in a KSP/Mono startup crash during another mod's reflection scan.
+* Diagnostic ZIPs now use a streaming, dependency-free STORE writer with CRC-32, UTF-8 names and ZIP64 support. Preserve cancellation, raw attachment privacy controls and byte progress; archives may be larger.
+* Move session.cfg to GameData/LogConsoleEnhanced/PluginData, copying the legacy file only if the new file is absent.
+* Add independent ZIP reader, cancellation, ZIP64, session migration and structural regression checks.
+
+# 0.0.2.0
+* Mark multiple retained log rows; add persisted since-last-export selection.
+* Choose closed archived disk logs for diagnostic ZIPs, respecting raw attachment privacy.
+* Export actual stack-frame assembly names and record kinds in all seven formats.
+* Export optional rolling exception rate and detection rules/settings.
+* Combine saved notes/drafts with console rows as chronological annotations; persist note save times.
+* Include installed GameData inventory, AVC versions and installed DLL identities in diagnostic metadata.
+* Discover Player.log on Windows, Linux and macOS; show attachment byte progress.
+* Expand export regression tests and documentation.
+
+# 0.0.1.9
+* Consolidate export documentation and add diagnostic ZIP and privacy regression coverage.
+
+# 0.0.1.8
+* Background export, cooperative cancellation, record progress and best-effort path redaction.
+
+# 0.0.1.7
+* Add built-in and editable export presets, persistent last-used settings and atomic preset storage.
+
+# 0.0.1.6
+* Add optional diagnostic ZIP packages with reports, system metadata and explicit raw attachment opt-ins.
+
+# 0.0.1.5
+* Add self-contained HTML and literal-text Markdown reports for all export sources.
+
+# 0.0.1.1
+* Add Phase 1 of data export: shared, opaque ClickThroughBlocker Export Data window and immutable request/record/snapshot models.
+* Preview filtered console history across pages, tracked exceptions, and saved notes plus changed drafts without exporting files or modifying records.
+* Add format and filename planning, regression checks and documentation. Correct regression-project source links for the current layout.
+
 # 0.0.1.0 (rename)
 * Rename the mod, assembly, project, install paths and version metadata to LogConsoleEnhanced.
 * Preserve the existing release version and log-console behavior.

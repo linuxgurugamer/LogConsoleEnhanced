@@ -22,7 +22,7 @@ static class DiskLogCleanup {
     return Path.GetFullPath(Path.Combine(kspRoot, "GameData", "KSPDev", "logs"));
   }
 
-  static bool IsLogFile(string path) {
+  internal static bool IsLogFile(string path) {
     var name = Path.GetFileName(path);
     return name.EndsWith(".INFO.txt", StringComparison.OrdinalIgnoreCase)
         || name.EndsWith(".WARNING.txt", StringComparison.OrdinalIgnoreCase)

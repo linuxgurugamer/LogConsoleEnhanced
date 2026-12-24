@@ -9,10 +9,11 @@ sealed class NotesLibrary {
   internal sealed class Note {
     internal readonly string Title;
     internal readonly string Body;
+    internal readonly DateTime? SavedAtUtc;
 
-    internal Note(string title, string body) {
+    internal Note(string title, string body, DateTime? savedAtUtc = null) {
       Title = title ?? "";
-      Body = body ?? "";
+      Body = body ?? ""; SavedAtUtc = savedAtUtc;
     }
   }
 

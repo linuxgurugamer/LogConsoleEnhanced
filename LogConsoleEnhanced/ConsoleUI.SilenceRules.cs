@@ -147,7 +147,7 @@ sealed partial class ConsoleUI {
       GUILayout.Label(silenceStatus.Length > 0 ? silenceStatus :
           "Known logging wrappers are protected. Exact/prefix matching is case-sensitive.");
     }
-    GUI.DragWindow(titleBarRect);
+    GUI.DragWindow();
   }
 
   void GuiActionEditRule(LogFilter.Rule rule) {

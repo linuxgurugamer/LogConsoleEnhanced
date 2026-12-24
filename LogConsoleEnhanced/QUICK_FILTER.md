@@ -29,7 +29,7 @@ See [Tests](../Tests/README.md) for automated regression checks and an in-game
 verification checklist.
 
 ## Saved filters
-Enter a quick filter and select Save filter to store and activate it. Open Saved to toggle or remove individual entries. The quick filter and enabled saved filters use OR matching; all matching terms are highlighted. Clear filter disables all filters without deleting saved entries. Saved entries and activation are persisted in session.cfg. Clicking an exception disables saved filters temporarily (without deleting them), sets the issue filter and switches to Log Console.
+Enter a quick filter and select Save filter to store and activate it. Open Saved to toggle or remove individual entries. The quick filter and enabled saved filters use OR matching; all matching terms are highlighted. Clear filter disables all filters without deleting saved entries. Saved entries and activation are persisted in GameData/LogConsoleEnhanced/PluginData/session.cfg. Clicking an exception disables saved filters temporarily (without deleting them), sets the issue filter and switches to Log Console.
 
 Highlighting can be disabled in Settings → Appearance without disabling any filters.
 

@@ -82,7 +82,7 @@ In-game checks (requires Unity/KSP and the built mod):
 1. With no saved window bounds, open the console and verify its centered
    half-screen size. Drag the /// grip in all directions, including over the
    log scroll view and outside the window; release and resume, verifying
-   resizing does not move the title bar. Try dragging the title off-screen,
+   resizing does not move the title bar. Try dragging unused space in the console off-screen,
    then Shift + toggle key to recover. Test focus loss during resizing,
    all snap buttons, saved negative positions, and close/reopen/restart.
    Change resolution and verify no forced position clamping occurs.
@@ -90,7 +90,7 @@ In-game checks (requires Unity/KSP and the built mod):
    over editor parts and flight controls; verify the underlying game is not
    activated. Check a misplaced DLL installation at the main menu.
    Build with T4 available and unavailable, verifying the generated version
-   attributes and all three LogConsoleEnhanced.version files agree.
+   attributes and all five LogConsoleEnhanced.version files agree.
 2. Log very long lines, markup-like text, and messages with explicit newlines.
    Confirm collapsed rows have one line, horizontal scrolling reaches the end,
    and expanded stack traces preserve their lines. Click a long row while
@@ -144,7 +144,7 @@ Save two different filters, toggle each, confirm OR results and highlighting, re
 
 ## 0.0.0.9 manual regression checks
 
-- Disable the main console solid background and open Settings: Settings must remain opaque. Change the background color and verify both windows use it when opaque.
+- Disable the main console solid background and open Settings: Settings must remain opaque. Open Export Data: it must match the translucent console. Enable solid background and change its color; verify the main console, Export Data (including the progress view) and Settings use the configured color. Disable solid background again and verify only Settings stays opaque.
 - With a matching filter, toggle Highlight in the console: matches remain visible, but highlighting changes immediately. Verify the saved default is unchanged after closing and reopening the console and after restarting KSP.
 - Change the saved highlighting default in Settings and Apply: the temporary override is cleared. Verify unrelated settings changes preserve the override.
 
@@ -158,7 +158,14 @@ Save two different filters, toggle each, confirm OR results and highlighting, re
 ## Renamed project consistency
 
 Run `python Tests/verify_rename.py` to check the assembly and namespace,
-solution and project paths, package configuration, all three version files,
+solution and project paths, package configuration, all five version files,
 installation folder, and absence of the old assembly identifier.
 A clean in-game launch should show LogConsoleEnhanced in the window title
 and startup log; verify the new settings path and the existing log directory.
+
+## Phase 1 export regression checks (0.0.1.1)
+
+The console regression project now uses the rebased LogConsoleEnhanced
+source directory. It includes the shared export models and capture adapters.
+See [Export Data](../LogConsoleEnhanced/EXPORT_DATA.md) for automated and
+in-game test instructions. The export framework now includes all seven writers, diagnostic packages and privacy controls. See [the final regression checklist](EXPORT_REGRESSION.md).

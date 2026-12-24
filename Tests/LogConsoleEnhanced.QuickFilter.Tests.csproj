@@ -7,18 +7,26 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Source/DiskLogCleanup.cs" Link="DiskLogCleanup.cs" />
-    <Compile Include="../Source/NotesLibrary.cs" Link="NotesLibrary.cs" />
-    <Compile Include="../Source/QuickFilter.cs" Link="QuickFilter.cs" />
-    <Compile Include="../Source/LogPresentation.cs" Link="LogPresentation.cs" />
-    <Compile Include="../Source/SettingsValidation.cs" Link="SettingsValidation.cs" />
-    <Compile Include="../Source/LogInterceptor.cs" Link="LogInterceptor.cs" />
-    <Compile Include="../Source/LogRecord.cs" Link="LogRecord.cs" />
-    <Compile Include="../Source/LogFilter.cs" Link="LogFilter.cs" />
-    <Compile Include="../Source/BaseLogAggregator.cs" Link="BaseLogAggregator.cs" />
-    <Compile Include="../Source/PlainLogAggregator.cs" Link="PlainLogAggregator.cs" />
-    <Compile Include="../Source/CollapseLogAggregator.cs" Link="CollapseLogAggregator.cs" />
-    <Compile Include="../Source/SmartLogAggregator.cs" Link="SmartLogAggregator.cs" />
-    <Compile Include="../Source/SnapshotLogAggreator.cs" Link="SnapshotLogAggreator.cs" />
+    <Compile Include="../LogConsoleEnhanced/DiagnosticPackage.cs" Link="DiagnosticPackage.cs" />
+    <Compile Include="../LogConsoleEnhanced/StoredZipWriter.cs" Link="StoredZipWriter.cs" />
+    <Compile Include="../LogConsoleEnhanced/SessionSettingsMigration.cs" Link="SessionSettingsMigration.cs" />
+    <Compile Include="../LogConsoleEnhanced/ExportAttachments.cs" Link="ExportAttachments.cs" />
+    <Compile Include="../LogConsoleEnhanced/ExportPrivacy.cs" Link="ExportPrivacy.cs" />
+    <Compile Include="../LogConsoleEnhanced/ExportData.cs" Link="ExportData.cs" />
+    <Compile Include="../LogConsoleEnhanced/ExportWriter.cs" Link="ExportWriter.cs" />
+    <Compile Include="../LogConsoleEnhanced/ExportCapture.cs" Link="ExportCapture.cs" />
+    <Compile Include="../LogConsoleEnhanced/DiskLogCleanup.cs" Link="DiskLogCleanup.cs" />
+    <Compile Include="../LogConsoleEnhanced/NotesLibrary.cs" Link="NotesLibrary.cs" />
+    <Compile Include="../LogConsoleEnhanced/QuickFilter.cs" Link="QuickFilter.cs" />
+    <Compile Include="../LogConsoleEnhanced/LogPresentation.cs" Link="LogPresentation.cs" />
+    <Compile Include="../LogConsoleEnhanced/SettingsValidation.cs" Link="SettingsValidation.cs" />
+    <Compile Include="../LogConsoleEnhanced/LogInterceptor.cs" Link="LogInterceptor.cs" />
+    <Compile Include="../LogConsoleEnhanced/LogRecord.cs" Link="LogRecord.cs" />
+    <Compile Include="../LogConsoleEnhanced/LogFilter.cs" Link="LogFilter.cs" />
+    <Compile Include="../LogConsoleEnhanced/BaseLogAggregator.cs" Link="BaseLogAggregator.cs" />
+    <Compile Include="../LogConsoleEnhanced/PlainLogAggregator.cs" Link="PlainLogAggregator.cs" />
+    <Compile Include="../LogConsoleEnhanced/CollapseLogAggregator.cs" Link="CollapseLogAggregator.cs" />
+    <Compile Include="../LogConsoleEnhanced/SmartLogAggregator.cs" Link="SmartLogAggregator.cs" />
+    <Compile Include="../LogConsoleEnhanced/SnapshotLogAggreator.cs" Link="SnapshotLogAggreator.cs" />
   </ItemGroup>
 </Project>

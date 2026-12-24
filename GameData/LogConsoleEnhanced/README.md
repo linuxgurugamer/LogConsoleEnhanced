@@ -21,3 +21,6 @@ at once. Leave the shared KSPDev utilities and `GameData/KSPDev/logs` intact.
 For settings.cfg specifically, copy it to GameData/LogConsoleEnhanced/PluginData/settings.cfg. Other configuration paths are unchanged.
 No automatic deletion or migration is performed.
 
+
+## Data export
+Open **Export Data...** beside the three tabs. Version 0.0.1.1 implements the shared setup and preview only; no files are written.

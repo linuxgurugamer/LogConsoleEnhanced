@@ -167,7 +167,7 @@ sealed partial class ConsoleUI {
   /// <summary>Measure and render plain text; literal markup in log messages is never interpreted.</summary>
   void DrawLogRow(LogRecord log) {
     var expanded = selectedLogRecordId == log.srcLog.id;
-    var title = log.MakeTitle();
+    var title = (exportSelectedIds.Contains(log.srcLog.id) ? "[*] " : "") + log.MakeTitle();
     var context = string.Concat(activeFilters.Select(term => LogPresentation.Context(
         log.srcLog, title, term, quickFilterSearchStackTrace, quickFilterSearchAssemblies)).Distinct());
     var text = expanded
@@ -184,8 +184,12 @@ sealed partial class ConsoleUI {
         LogRecordStyle, GUILayout.ExpandWidth(true));
     var e = Event.current;
     if (e.type == EventType.MouseDown && e.button == 0 && row.Contains(e.mousePosition)) {
-      var newId = expanded ? -1 : log.srcLog.id;
-      guiActions.Add(() => GuiActionSelectLog(newId));
+      var id = log.srcLog.id;
+      if (e.control || e.command) guiActions.Add(() => {
+        if (!exportSelectedIds.Add(id)) exportSelectedIds.Remove(id);
+        exportRefreshPending = true;
+      });
+      else guiActions.Add(() => GuiActionSelectLog(expanded ? -1 : id));
       e.Use();
     }
     if (e.type != EventType.Repaint) {

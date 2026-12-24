@@ -71,6 +71,16 @@
     <Compile Include="NotesLibrary.cs" />
     <Compile Include="NotesStorage.cs" />
     <Compile Include="ConsoleUI.Notes.cs" />
+    <Compile Include="ConsoleUI.Export.cs" />
+    <Compile Include="ConsoleUI.ExportPresets.cs" />
+    <Compile Include="ExportData.cs" />
+    <Compile Include="ExportWriter.cs" />
+    <Compile Include="DiagnosticPackage.cs" />
+    <Compile Include="StoredZipWriter.cs" />
+    <Compile Include="SessionSettingsMigration.cs" />
+    <Compile Include="ExportAttachments.cs" />
+    <Compile Include="ExportPrivacy.cs" />
+    <Compile Include="ExportCapture.cs" />
     <Compile Include="ExceptionMonitor.cs" />
     <Compile Include="ConsoleUI.Exceptions.cs" />
     <Compile Include="DiskLogCleanup.cs" />

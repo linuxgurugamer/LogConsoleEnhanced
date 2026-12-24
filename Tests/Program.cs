@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using KSPDev.LogConsoleEnhanced;
 using UnityEngine;
 using Application = UnityEngine.Application;
@@ -487,8 +489,399 @@ static class Program {
     }
   }
 
-  static int Main() {
+  static void TestExportPhase9() {
+    var token = System.Threading.CancellationToken.None;
+    var row = new ExportRecord(ExportSource.Console, ExportSeverity.Error, 1, null, null, 2,
+        "origin", "title", "C:\\Private\\KSP\\secret.txt", "/home/example/secret.txt");
+    var snapshot = new ExportSnapshot(ExportSource.Console, DateTime.UtcNow, "private context", new[] { row });
+    var safe = ExportPrivacy.Apply(snapshot, "C:\\Private\\KSP", token);
+    Check(!safe.Records[0].Message.Contains("Private") && !safe.Records[0].StackTrace.Contains("example")
+        && snapshot.Records[0].Message.Contains("Private") && safe.Records[0].Count == 2,
+        "privacy redacts detached text without changing original or count");
+    var dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+    var root = Path.Combine(dir, "game");
+    var output = Path.Combine(dir, "exports");
+    Directory.CreateDirectory(root);
+    File.WriteAllText(Path.Combine(root, "KSP.log"), "raw private log");
     try {
+      foreach (ExportFormat format in Enum.GetValues(typeof(ExportFormat))) {
+        var req = new ExportRequest(ExportSource.Console, format, "package-" + format);
+        int ticks = 0;
+        string path = DiagnosticPackage.Save(output, root, new[] { safe }, req, true, true, false,
+            token, () => ticks++, redacted: true);
+        using (var zip = System.IO.Compression.ZipFile.OpenRead(path)) {
+          Check(zip.GetEntry("Console" + ExportRequest.GetExtension(format)) != null
+              && zip.GetEntry("ExportSummary.txt") != null && zip.Entries.Count == 2 && ticks == 1,
+              "redacted package excludes attachments and reports progress: " + format);
+        }
+        bool rejected = false;
+        try { DiagnosticPackage.Save(output, root, new[] { safe }, req, false, false, false); }
+        catch (IOException) { rejected = true; }
+        Check(rejected && !Directory.GetFiles(output, "*.tmp").Any(), "ZIP overwrite protection: " + format);
+      }
+      var raw = new ExportRequest(ExportSource.Console, ExportFormat.Json, "raw");
+      var rawPath = DiagnosticPackage.Save(output, root, new[] { snapshot }, raw, true, false, false);
+      using (var zip = System.IO.Compression.ZipFile.OpenRead(rawPath)) {
+        Check(zip.GetEntry("Attachments/KSP.log") != null, "explicit raw attachment included");
+        using (var reader = new StreamReader(zip.GetEntry("ExportSummary.txt").Open()))
+          Check(reader.ReadToEnd().Contains("Player.log"), "Player.log attachment status documented");
+      }
+      using (var cancel = new System.Threading.CancellationTokenSource()) {
+        bool cancelled = false;
+        try { DiagnosticPackage.Save(output, root, new[] { snapshot },
+            new ExportRequest(ExportSource.Console, ExportFormat.Json, "cancelled"), false, false, false,
+            cancel.Token, () => cancel.Cancel()); }
+        catch (OperationCanceledException) { cancelled = true; }
+        Check(cancelled && !File.Exists(Path.Combine(output, "cancelled.zip"))
+            && !Directory.GetFiles(output, "*.tmp").Any(), "cancelled ZIP leaves no output or temporary file");
+      }
+    } finally { Directory.Delete(dir, true); }
+  }
+
+  static void TestExportPhase5() {
+    var record = new ExportRecord(ExportSource.Console, ExportSeverity.Error, 42,
+        null, null, 3, "hidden origin", "title", "<script>alert(1)</script>&\n```\n# heading", "hidden stack");
+    var snapshot = new ExportSnapshot(ExportSource.Console, DateTime.UtcNow, "test", new[] { record });
+    foreach (var format in new[] { ExportFormat.Html, ExportFormat.Markdown }) {
+      var request = new ExportRequest(ExportSource.Console, format, "test", fields: ExportFields.Message);
+      var output = new StringWriter();
+      ExportWriter.Write(output, snapshot, request);
+      string text = output.ToString();
+      Check(ExportWriter.Supports(format), "report supported");
+      Check(!text.Contains("hidden origin") && !text.Contains("hidden stack"), "report field selection");
+      if (format == ExportFormat.Html) {
+        Check(text.Contains("&lt;script&gt;alert(1)&lt;/script&gt;&amp;") && !text.Contains("<script>"), "HTML escaping");
+        Check(!text.Contains("class=\"error\""), "hidden severity not exposed by color");
+      } else {
+        Check(text.Contains("    <script>alert(1)</script>&") && text.Contains("    ```") && text.Contains("    # heading"), "Markdown literal multiline content");
+      }
+    }
+  }
+
+  static void TestExportPhase3() {
+    var record = new ExportRecord(ExportSource.Console, ExportSeverity.Error, 42,
+        null, null, 3, "origin", "title", "a,\"b\"\t\n", "full stack");
+    var snapshot = new ExportSnapshot(ExportSource.Console, DateTime.UtcNow, "test", new[] { record });
+    foreach (var format in new[] { ExportFormat.Log, ExportFormat.Text, ExportFormat.Csv, ExportFormat.Tsv, ExportFormat.Json }) {
+      var request = new ExportRequest(ExportSource.Console, format, "test", fields: ExportFields.Message | ExportFields.Count);
+      var output = new StringWriter();
+      ExportWriter.Write(output, snapshot, request);
+      string text = output.ToString();
+      Check(!text.Contains("full stack") && !text.Contains("origin"), "writer omits unselected fields: " + format);
+      if (format == ExportFormat.Json) {
+        using (var json = System.Text.Json.JsonDocument.Parse(text)) {
+          var row = json.RootElement[0];
+          Check(row.GetProperty("message").GetString() == record.Message && row.GetProperty("count").GetInt64() == 3, "JSON round trip");
+        }
+      } else if (format == ExportFormat.Csv || format == ExportFormat.Tsv) {
+        string delimiter = format == ExportFormat.Csv ? "," : "\t";
+        Check(text == "message" + delimiter + "count\r\n\"a,\"\"b\"\"\t\n\"" + delimiter + "3\r\n", "delimited escaping: " + format);
+      } else Check(text.Contains(record.Message), "full message preserved: " + format);
+    }
+    string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+    try {
+      var request = new ExportRequest(ExportSource.Console, ExportFormat.Json, "test");
+      string path = ExportWriter.Save(dir, snapshot, request);
+      string original = File.ReadAllText(path);
+      bool rejected = false;
+      try { ExportWriter.Save(dir, snapshot, request); } catch (IOException) { rejected = true; }
+      Check(rejected && File.ReadAllText(path) == original && Directory.GetFiles(dir).Length == 1, "no overwrite or leftover temporary file");
+    } finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+  }
+
+  static void TestExportPhase2() {
+    var now = DateTime.Now;
+    var a = new ExportRecord(ExportSource.Console, ExportSeverity.Info, 1, now.AddMinutes(-5), now, 2, "origin", "", "hello", "stack");
+    var b = new ExportRecord(ExportSource.Console, ExportSeverity.Error, 2, now.AddMinutes(-10), now.AddMinutes(-10), 1, "", "", "error", "");
+    var snapshot = new ExportSnapshot(ExportSource.Console, now.ToUniversalTime(), "test", new[] { b, a });
+    var req = new ExportRequest(ExportSource.Console, ExportFormat.Log, "test", ExportScope.Recent, 63, ExportFields.Message, 1);
+    Check(ExportSelection.Apply(snapshot, req).Records.Single() == a, "recent uses last occurrence");
+    req = new ExportRequest(ExportSource.Console, ExportFormat.Log, "test", ExportScope.All, 1 << (int)ExportSeverity.Error);
+    Check(ExportSelection.Apply(snapshot, req).Records.Single() == b, "independent severity mask");
+    req = new ExportRequest(ExportSource.Console, ExportFormat.Log, "test", ExportScope.TimeRange, 63, ExportFields.All, 100, now.AddMinutes(-2), now);
+    Check(ExportSelection.Apply(snapshot, req).Records.Single() == a, "inclusive aggregate time overlap");
+    Check(ExportSelection.Preview(a, ExportFields.Message) == "hello", "field projection");
+    Check(snapshot.Records.Count == 2, "selection preserves snapshot");
+  }
+
+  static void TestExportCancellation() {
+    var snapshot = new ExportSnapshot(ExportSource.Console, DateTime.UtcNow, "test", new[] {
+      new ExportRecord(ExportSource.Console, ExportSeverity.Info, 1, null, null, 1, "origin", "", "message", "") });
+    var directory = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+    try {
+      foreach (ExportFormat format in Enum.GetValues(typeof(ExportFormat))) {
+        using (var cancellation = new System.Threading.CancellationTokenSource()) {
+          var request = new ExportRequest(ExportSource.Console, format, "cancelled");
+          bool cancelled = false;
+          try { ExportWriter.Save(directory, snapshot, request, cancellation.Token, () => cancellation.Cancel()); }
+          catch (OperationCanceledException) { cancelled = true; }
+          Check(cancelled && !System.IO.Directory.GetFiles(directory).Any(), "cancelled export leaves no files: " + format);
+        }
+      }
+    } finally { if (System.IO.Directory.Exists(directory)) System.IO.Directory.Delete(directory, true); }
+  }
+
+  static void TestExportPhase1() {
+    var stamp = new DateTime(2026, 12, 24, 12, 34, 56);
+    Check(ExportRequest.DefaultFileStem(stamp) == "LogConsoleEnhanced_20261224_123456",
+          "export default name is deterministic");
+    string[] extensions = { ".log", ".txt", ".csv", ".tsv", ".json", ".html", ".md" };
+    for (int i = 0; i < extensions.Length; i++) {
+      var request = new ExportRequest(ExportSource.Console, (ExportFormat)i, " report ");
+      Check(request.FileName == "report" + extensions[i], "export format and extension " + extensions[i]);
+    }
+    foreach (var bad in new[] { "", " ", "../log", @"..\log", "a.csv", "CON", "lpt9", "a:b", "a\nlog" })
+      Check(!ExportRequest.IsValidFileStem(bad), "reject unsafe export stem: " + bad.Replace("\n", "\\n"));
+    Check(ExportRequest.IsValidFileStem("PartSculptor test_1"), "allow ordinary export filename");
+    var log = new LogInterceptor.Log(42) {
+      timestamp = stamp, message = "literal <b>message</b>\r\nsecond line",
+      source = "PartSculptor", stackTrace = "full stack\nsecond frame", type = LogType.Error
+    };
+    var record = new LogRecord(log);
+    record.MergeRepeated(new LogRecord(new LogInterceptor.Log(43) {
+      timestamp = stamp.AddSeconds(2)
+    }));
+    var copied = ExportCapture.Log(record);
+    var records = new[] { copied };
+    var snapshot = new ExportSnapshot(ExportSource.Console, stamp.ToUniversalTime(), "filtered", records);
+    records[0] = null;
+    log.message = "changed"; log.stackTrace = "changed";
+    record.MergeRepeated(new LogRecord(new LogInterceptor.Log(44) { timestamp = stamp.AddSeconds(3) }));
+    Check(snapshot.Records.Count == 1 && snapshot.Records[0].Message.Contains("second line")
+          && snapshot.Records[0].StackTrace == "full stack\nsecond frame",
+          "export snapshot retains full detached text and copies the collection");
+    Check(copied.RecordId == 42 && copied.Count == 2 && copied.Severity == ExportSeverity.Error
+          && copied.FirstOccurrence == stamp && copied.LastOccurrence == stamp.AddSeconds(2),
+          "export captures aggregation metadata without live mutation");
+    Check(ExportCapture.Severity(LogType.Assert) == ExportSeverity.Assert
+          && ExportCapture.Severity(LogType.Log) == ExportSeverity.Info,
+          "export severity mapping includes ASSERT and INFO");
+    var issue = ExportCapture.Issue(LogType.Exception, 400L, "Mod", "exception", "trace");
+    Check(issue.Count == 400 && issue.Source == ExportSource.Exceptions && !issue.FirstOccurrence.HasValue
+          && !issue.LastOccurrence.HasValue && issue.StackTrace == "trace",
+          "exception snapshot retains count and does not invent timestamps");
+    var saved = new[] { new NotesLibrary.Note("title", "original body") };
+    var unchanged = ExportCapture.Notes(saved, 0, "title", "original body").ToArray();
+    var changed = ExportCapture.Notes(saved, 0, "title", "draft body").ToArray();
+    var newDraft = ExportCapture.Notes(saved, -1, "new title", "").ToArray();
+    Check(unchanged.Length == 1 && !unchanged[0].IsDraft, "unchanged selected note not duplicated");
+    Check(changed.Length == 2 && changed[0].Message == "original body"
+          && changed[1].IsDraft && changed[1].Message == "draft body",
+          "edited note draft kept separately without modifying saved notes");
+    Check(newDraft.Length == 2 && newDraft[1].IsDraft
+          && ExportCapture.Notes(saved, -1, "", "").Count() == 1,
+          "valid new draft included and empty draft omitted");
+    Check(new ExportSnapshot(ExportSource.Notes, stamp, null, new ExportRecord[0]).Records.Count == 0,
+          "empty snapshot is valid");
+    try {
+      new ExportSnapshot(ExportSource.Console, stamp, "", new[] { issue });
+      Check(false, "mixed-source snapshot must be rejected");
+    } catch (ArgumentException) {
+      Check(true, "mixed-source snapshot rejected");
+    }
+  }
+
+  static void TestExportRemaining() {
+    var now = DateTime.UtcNow;
+    var oldLog = new LogRecord(new LogInterceptor.Log(10) { timestamp = now.AddSeconds(-2), message = "old", type = LogType.Log });
+    var newLog = new LogRecord(new LogInterceptor.Log(20) { timestamp = now, message = "new", type = LogType.Log,
+      stackFrames = new[] { new StackFrame(0, false) } });
+    var logs = new[] { oldLog, newLog };
+    var marks = new System.Collections.Generic.HashSet<int> { 10, 20 };
+    Check(ExportSelection.SelectedLogs(logs, marks, -1).Count() == 2, "multiple marked rows");
+    marks.Clear();
+    Check(ExportSelection.SelectedLogs(logs, marks, 20).Single() == newLog, "expanded row fallback");
+    var snapshot = new ExportSnapshot(ExportSource.Console, now, "", logs.Select(ExportCapture.Log));
+    Check(snapshot.Records[1].Assemblies.Contains(typeof(Program).Assembly.GetName().Name), "managed assembly metadata");
+    Check(snapshot.Records[0].Assemblies.Length == 0, "missing stack metadata remains empty");
+    var req = new ExportRequest(ExportSource.Console, ExportFormat.Json, "test", ExportScope.SinceLastExport, from: now);
+    Check(ExportSelection.Apply(snapshot, req).Records.Count == 1, "inclusive watermark retains boundary");
+    var annotated = ExportSelection.Annotate(snapshot, ExportCapture.Notes(new[] {
+      new NotesLibrary.Note("dated", "annotation", now.AddSeconds(-1)),
+      new NotesLibrary.Note("legacy", "undated") }, -1, "", ""));
+    Check(annotated.Records[1].Kind == "note" && annotated.Records.Last().Kind == "note"
+        && !annotated.Records.Last().LastOccurrence.HasValue, "note chronology, legacy undated at end");
+    Check(ExportSelection.Watermark(annotated, null) == now, "watermark ignores annotations");
+    var details = ExportCapture.IssueMetadata(2.5, "[Whitelist]\nTest", true, true).ToArray();
+    Check(details.Length == 2 && details[0].Kind == "statistic" && details[1].Kind == "rules", "rate and rule records");
+    foreach (ExportFormat format in Enum.GetValues(typeof(ExportFormat))) {
+      var writer = new StringWriter();
+      ExportWriter.Write(writer, annotated, new ExportRequest(ExportSource.Console, format, "test"));
+      Check(writer.ToString().Contains("annotation") && writer.ToString().Contains(typeof(Program).Assembly.GetName().Name), "annotations and assembly metadata: " + format);
+      writer = new StringWriter();
+      ExportWriter.Write(writer, new ExportSnapshot(ExportSource.Exceptions, now, "", details),
+        new ExportRequest(ExportSource.Exceptions, format, "test", severityMask: 0));
+      Check(writer.ToString().Contains("2.50") && writer.ToString().Contains("Whitelist"), "exception metadata: " + format);
+    }
+    string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+    try {
+      string archiveDir = DiskLogCleanup.DirectoryPath(root);
+      Directory.CreateDirectory(archiveDir);
+      string closed = Path.Combine(archiveDir, "closed.INFO.txt"), active = Path.Combine(archiveDir, "active.INFO.txt");
+      File.WriteAllBytes(closed, new byte[150000]); File.WriteAllText(active, "active");
+      File.WriteAllText(Path.Combine(archiveDir, "other.cfg"), "other");
+      Check(ExportAttachments.Archives(root, new[] { active }).SequenceEqual(new[] { "closed.INFO.txt" }), "archive listing excludes active and nonlogs");
+      string mod = Path.Combine(root, "GameData", "ContentOnly");
+      Directory.CreateDirectory(mod);
+      File.WriteAllText(Path.Combine(mod, "Mod.version"), "{\"VERSION\":{\"MAJOR\":1,\"MINOR\":2,\"PATCH\":3,\"BUILD\":4}}");
+      var inventory = ExportAttachments.Inventory(root, System.Threading.CancellationToken.None);
+      Check(inventory.Contains("Folder: ContentOnly") && inventory.Contains("1.2.3.4"), "content-only inventory and manifest version");
+      string home = Path.Combine(root, "home");
+      string linux = Path.Combine(home, ".config", "unity3d", "Squad", "Kerbal Space Program", "Player.log");
+      Directory.CreateDirectory(Path.GetDirectoryName(linux)); File.WriteAllText(linux, "linux");
+      Check(ExportAttachments.FindPlayerLog(root, home, "", "", PlatformID.Unix) == linux, "Linux Player.log discovery");
+      string mac = Path.Combine(home, "Library", "Logs", "Squad", "Kerbal Space Program", "Player.log");
+      Directory.CreateDirectory(Path.GetDirectoryName(mac)); File.WriteAllText(mac, "mac");
+      Check(ExportAttachments.FindPlayerLog(root, home, "", "", PlatformID.MacOSX) == mac, "macOS Player.log discovery");
+      string local = Path.Combine(home, "AppData", "Local");
+      string win = Path.Combine(home, "AppData", "LocalLow", "Squad", "Kerbal Space Program", "Player.log");
+      Directory.CreateDirectory(Path.GetDirectoryName(win)); File.WriteAllText(win, "windows");
+      Check(ExportAttachments.FindPlayerLog(root, home, local, "", PlatformID.Win32NT) == win, "Windows Player.log discovery");
+      long copied = 0, total = 0; int chunks = 0;
+      var package = DiagnosticPackage.Save(Path.Combine(root, "output"), root, new[] { snapshot },
+        new ExportRequest(ExportSource.Console, ExportFormat.Json, "archives"), false, false, true,
+        archives: new[] { "closed.INFO.txt", "active.INFO.txt", "../other.cfg" }, activePaths: new[] { active },
+        bytes: (b,t) => { copied=b; total=t; if(b>0) chunks++; });
+      using (var zip = System.IO.Compression.ZipFile.OpenRead(package)) {
+        Check(zip.GetEntry("Attachments/GameData/KSPDev/logs/closed.INFO.txt").Length == 150000
+          && zip.GetEntry("Attachments/GameData/KSPDev/logs/active.INFO.txt") == null
+          && zip.GetEntry("InstalledMods.txt") != null, "selected ZIP archives plus inventory");
+      }
+      Check(copied == total && total == 150000 && chunks >= 3, "attachment progress reports chunk-level bytes");
+      using (var cancellation = new System.Threading.CancellationTokenSource()) {
+        bool cancelled = false;
+        try {
+          DiagnosticPackage.Save(Path.Combine(root, "output"), root, new[] { snapshot },
+            new ExportRequest(ExportSource.Console, ExportFormat.Json, "cancel-attachment"), false, false, false,
+            token: cancellation.Token, archives: new[] { "closed.INFO.txt" },
+            bytes: (b,t) => { if (b > 0) cancellation.Cancel(); });
+        } catch (OperationCanceledException) { cancelled = true; }
+        Check(cancelled && !File.Exists(Path.Combine(root, "output", "cancel-attachment.zip"))
+          && !Directory.GetFiles(Path.Combine(root, "output"), "*.tmp").Any(), "cancel mid-attachment leaves no partial output");
+      }
+      var safe = DiagnosticPackage.Save(Path.Combine(root, "output"), root, new[] { snapshot },
+        new ExportRequest(ExportSource.Console, ExportFormat.Json, "safe"), false, false, false,
+        redacted: true, archives: new[] { "closed.INFO.txt" });
+      using (var zip = System.IO.Compression.ZipFile.OpenRead(safe))
+        Check(!zip.Entries.Any(e => e.FullName.StartsWith("Attachments/")), "privacy excludes selected archives");
+    } finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+  }
+
+  static void TestStoredZipWriter() {
+    // The independent framework ZIP reader is used ONLY in this desktop test project.
+    var payload = System.Text.Encoding.ASCII.GetBytes("123456789");
+    var multiChunk = Enumerable.Range(0, 160000).Select(x => (byte)(x % 251)).ToArray();
+    using (var buffer = new MemoryStream()) {
+      using (var zip = new StoredZipWriter(buffer)) {
+        using (var entry = zip.OpenEntry("checks/CRC.txt")) entry.Write(payload, 0, payload.Length);
+        using (var entry = zip.OpenEntry("empty.txt")) { }
+        using (var entry = zip.OpenEntry("logs/Grüße-日志.log")) {
+          entry.Write(multiChunk, 0, 1000);
+          entry.Write(multiChunk, 1000, multiChunk.Length - 1000);
+        }
+        bool duplicate = false, traversal = false;
+        try { zip.OpenEntry("empty.txt"); } catch (ArgumentException) { duplicate = true; }
+        try { zip.OpenEntry("../bad.txt"); } catch (ArgumentException) { traversal = true; }
+        Check(duplicate && traversal, "ZIP rejects duplicate and unsafe paths");
+        zip.Complete();
+      }
+      var bytes = buffer.ToArray();
+      using (var reader = new BinaryReader(new MemoryStream(bytes))) {
+        Check(reader.ReadUInt32() == 0x04034b50u, "ZIP local signature");
+        reader.BaseStream.Position = 8;
+        Check(reader.ReadUInt16() == 0, "ZIP method is STORE");
+        reader.BaseStream.Position = 14;
+        Check(reader.ReadUInt32() == 0xcbf43926u && reader.ReadUInt32() == 9u && reader.ReadUInt32() == 9u,
+            "standard CRC-32 and local sizes");
+      }
+      buffer.Position = 0;
+      using (var zip = new System.IO.Compression.ZipArchive(buffer, System.IO.Compression.ZipArchiveMode.Read, true)) {
+        Check(zip.Entries.Count == 3 && zip.GetEntry("empty.txt").Length == 0, "standard reader accepts empty and multiple entries");
+        foreach (var item in new[] { new { Name = "checks/CRC.txt", Bytes = payload }, new { Name = "logs/Grüße-日志.log", Bytes = multiChunk } }) {
+          using (var input = zip.GetEntry(item.Name).Open())
+          using (var actual = new MemoryStream()) {
+            input.CopyTo(actual);
+            Check(actual.ToArray().SequenceEqual(item.Bytes), "external ZIP reader payload round-trip: " + item.Name);
+          }
+        }
+      }
+    }
+    using (var buffer = new MemoryStream()) {
+      using (var zip = new StoredZipWriter(buffer)) {
+        for (int i = 0; i < ushort.MaxValue; ++i)
+          using (zip.OpenEntry("empty/" + i)) { }
+        zip.Complete();
+      }
+      buffer.Position = 0;
+      using (var zip = new System.IO.Compression.ZipArchive(buffer, System.IO.Compression.ZipArchiveMode.Read, true))
+        Check(zip.Entries.Count == ushort.MaxValue && zip.GetEntry("empty/65534") != null, "ZIP64 entry count interoperates with standard reader");
+    }
+    using (var buffer = new MemoryStream()) {
+      using (var zip = new StoredZipWriter(buffer))
+        using (zip.OpenEntry("incomplete")) { }
+      bool rejected = false;
+      buffer.Position = 0;
+      try { using (var zip = new System.IO.Compression.ZipArchive(buffer, System.IO.Compression.ZipArchiveMode.Read, true)) { var count = zip.Entries.Count; } }
+      catch (InvalidDataException) { rejected = true; }
+      Check(rejected, "standard reader rejects archive without explicit completion");
+    }
+    var dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+    try {
+      using (var cancellation = new System.Threading.CancellationTokenSource()) {
+        var snapshot = new ExportSnapshot(ExportSource.Console, DateTime.UtcNow, "", new ExportRecord[0]);
+        bool cancelled = false;
+        try {
+          DiagnosticPackage.Save(dir, dir, new[] { snapshot },
+              new ExportRequest(ExportSource.Console, ExportFormat.Json, "finalize-cancel"),
+              false, false, false, token: cancellation.Token,
+              stage: stage => { if (stage == "Finalizing ZIP") cancellation.Cancel(); });
+        } catch (OperationCanceledException) { cancelled = true; }
+        Check(cancelled && !Directory.GetFiles(dir).Any(), "cancel before central directory leaves no output/temp archive");
+      }
+    } finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+  }
+
+  static void TestSessionSettingsMigration() {
+    var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+    try {
+      string legacy = Path.Combine(root, "GameData", SessionSettingsMigration.LegacyPath);
+      string target = Path.Combine(root, "GameData", SessionSettingsMigration.SessionPath);
+      Check(!SessionSettingsMigration.Migrate(root) && !File.Exists(target), "no session migration when old file absent");
+      Directory.CreateDirectory(Path.GetDirectoryName(legacy));
+      string session = "UI\n{\n  showInfo = True\n  quickFilter = PartSculptor\n  windowWidth = 960\n}\n";
+      File.WriteAllText(legacy, session);
+      Check(SessionSettingsMigration.Migrate(root) && File.ReadAllText(target) == session
+          && File.ReadAllText(legacy) == session, "migration copies filter, geometry, severity and preserves old file");
+      File.WriteAllText(target, "new session");
+      Check(!SessionSettingsMigration.Migrate(root) && File.ReadAllText(target) == "new session"
+          && File.ReadAllText(legacy) == session, "migration is idempotent and never overwrites new session");
+      Check(!Directory.GetFiles(Path.GetDirectoryName(target), "*.tmp").Any(), "session migration leaves no temporary copy");
+    } finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+  }
+
+  static int Main(string[] args) {
+    try {
+      // Optional: inspect the actual compiled game DLL without loading it or resolving KSP references.
+      if (args.Length > 0) {
+        using (var file = File.OpenRead(args[0]))
+        using (var pe = new PEReader(file)) {
+          var metadata = pe.GetMetadataReader();
+          Check(metadata.IsAssembly, "production DLL has assembly metadata");
+          var references = metadata.AssemblyReferences.Select(handle =>
+              metadata.GetString(metadata.GetAssemblyReference(handle).Name)).ToArray();
+          Check(!references.Any(name => name.StartsWith("System.IO.Compression", StringComparison.Ordinal)),
+              "compiled production DLL has no compression assembly dependency");
+        }
+      }
+      TestExportPhase1();
+      TestExportPhase2();
+      TestExportPhase3();
+      TestExportPhase5();
+      TestExportCancellation();
+      TestExportPhase9();
+      TestExportRemaining();
+      TestStoredZipWriter();
+      TestSessionSettingsMigration();
       TestMatching();
       var terms = QuickFilter.NormalizeTerms(new[] { " alpha ", "ALPHA", "beta;γ", "" });
       Check(terms.Length == 2, "saved filter deduplication");

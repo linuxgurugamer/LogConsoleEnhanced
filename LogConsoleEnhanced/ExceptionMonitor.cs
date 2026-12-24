@@ -67,9 +67,13 @@ sealed class ExceptionMonitor {
   }
   internal void Stop() { Application.logMessageReceivedThreaded -= Capture; }
   internal void Clear() { lock (gate) { issues.Clear(); throws.Clear(); pending = ""; } }
-  internal Issue[] Snapshot(out double rate) {
+  internal Issue[] Snapshot(out double rate) { string unused; return Snapshot(out rate, out unused); }
+  internal Issue[] Snapshot(out double rate, out string rules) {
     lock (gate) {
       Prune(); rate = throws.Count / 10.0;
+      rules = "UseWhitelist=" + UseWhitelist + "\nUseAlwayslist=" + UseAlwayslist + "\nShowInfoMessages=" + ShowInfoMessages
+          + "\nFullLog=" + FullLog + "\nHideKnowns=" + HideKnowns + "\n"
+          + string.Join("\n", RuleNames.Select((name, i) => "[" + name + "]\n" + Rules[i]));
       return issues.Values.OrderByDescending(x => x.Count).Select(x => new Issue { Message=x.Message, FilterMessage=x.FilterMessage, Stack=x.Stack, Source=x.Source, Severity=x.Severity, Count=x.Count }).ToArray();
     }
   }

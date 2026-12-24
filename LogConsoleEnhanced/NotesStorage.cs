@@ -44,7 +44,10 @@ static class NotesStorage {
         body = node.GetValue("note") ?? "";
       }
       if (NotesLibrary.IsValid(title, body)) {
-        result.Add(new NotesLibrary.Note(title, body));
+        DateTime stamp;
+        DateTime? time = DateTime.TryParseExact(node.GetValue("savedAtUtc"), "o", System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.RoundtripKind, out stamp) ? (DateTime?)stamp.ToUniversalTime() : null;
+        result.Add(new NotesLibrary.Note(title, body, time));
       }
     }
     return result;
@@ -60,6 +63,7 @@ static class NotesStorage {
       // Prefix even empty values so ConfigNode never drops them.
       node.AddValue("title64", NotesLibrary.Encode(note.Title));
       node.AddValue("note64", NotesLibrary.Encode(note.Body));
+      if (note.SavedAtUtc.HasValue) node.AddValue("savedAtUtc", note.SavedAtUtc.Value.ToString("o"));
       notesNode.AddNode("NOTE", node);
     }
     file.AddNode(notesNode);

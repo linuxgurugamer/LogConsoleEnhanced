@@ -18,6 +18,16 @@ your old installation. Copy the contents of the former
 exception-detector configuration files. Remove the old mod directory and
 any old version metadata after verifying the backup; do not run both DLLs
 at once. Leave the shared KSPDev utilities and `GameData/KSPDev/logs` intact.
-For settings.cfg specifically, copy it to GameData/LogConsoleEnhanced/PluginData/settings.cfg. Other configuration paths are unchanged.
-No automatic deletion or migration is performed.
+For settings.cfg specifically, copy it to GameData/LogConsoleEnhanced/PluginData/settings.cfg.
+As of 0.0.2.1, session.cfg also belongs in that PluginData directory. On startup the mod copies
+the former KSPDev/LogConsoleEnhanced/Plugins/PluginData/session.cfg if the new file does not exist;
+the original remains intact. Notes and detector paths are unchanged. No automatic deletion is performed.
 
+
+## Data export
+Open **Export Data...** beside the three tabs. Export LOG, TXT, CSV, TSV, JSON, HTML, Markdown or diagnostic ZIP packages with multi-row and incremental selection, note annotations, assembly metadata, exception statistics/rules, archive picker, installed-mod inventory, platform Player.log discovery, presets, background record/byte progress, cancellation and best-effort privacy controls. See the [Export Data guide](EXPORT_DATA.md).
+
+## Startup compatibility
+Diagnostic ZIPs use a dependency-free STORE writer (no compression assembly is needed at runtime). ZIP files may be larger than earlier versions. If upgrading after a startup crash, rebuild and replace the old DLL; do not copy framework compression DLLs into GameData.
+
+See the [complete user manual](USER_MANUAL.md) for installation, settings, all three tabs and exports.

@@ -67,7 +67,7 @@ static class QuickFilter {
 
   /// <summary>Returns the actual assembly names in the captured managed stack frames.</summary>
   /// <remarks>Unity exception traces may only contain text, with no managed frame metadata.</remarks>
-  static string[] GetAssemblyNames(StackFrame[] frames) {
+  internal static string[] GetAssemblyNames(StackFrame[] frames) {
     if (frames == null || frames.Length == 0) {
       return new string[0];
     }

@@ -16,3 +16,6 @@ The optional publishing scripts target the assumed GitHub repository
 `linuxgurugamer/LogConsoleEnhanced`. Confirm that repository and configure
 the new SpaceDock project ID before using the publishing scripts. Do not
 publish to the old upstream project.
+
+## Runtime dependency check (0.0.2.1)
+The production project must not reference System.IO.Compression or System.IO.Compression.FileSystem. The desktop regression project uses the framework ZIP reader only to check interoperability; do not deploy its output to KSP.

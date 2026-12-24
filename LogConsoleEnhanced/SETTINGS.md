@@ -3,8 +3,9 @@
 ## Console window
 
 - The first opening (without saved dimensions) is centered at half the current
-  screen width and half the height. Drag the title bar freely, including past
-  the screen edges. Drag the bottom-right /// grip to resize; the grip tracks
+  screen width and half the height. Drag any unused area of the window freely, including past
+  the screen edges. All four windows support whole-window dragging; buttons,
+  log-row selection, text editors, scrollbars and the resize grip retain their normal interactions. Drag the bottom-right /// grip to resize; the grip tracks
   the screen-space pointer independently of log scrolling and title dragging.
   Release inside or outside the window to finish. The existing snap buttons
   still position the console at full height, top third or bottom third.
@@ -25,7 +26,7 @@
   rich-text markup. If only a stack frame or assembly matched, a matching
   context is appended to the row so the result is still understandable.
 - Use Settings → Appearance → Solid (opaque) console background to replace the
-  default translucent console window background. It is off by default.
+  default translucent background in both Log Console and Export Data. It is off by default. The configured solid color applies to both windows when enabled.
 
 ## Settings window
 
@@ -70,3 +71,6 @@ Appearance → Highlight filter matches (default enabled) controls visual highli
 The Settings window is always opaque, using the configured solid background color even when the main console is translucent. The Log Console Highlight checkbox temporarily overrides the saved default for the current game session; changing the default in Settings clears the override.
 
 Retention → Maximum displayed rows (`UI/maximumDisplayedRows`) controls rows per page (default 500, valid 1–100000). Apply resets pagination to the latest page without changing retained records.
+
+## Session data (0.0.2.1)
+Window dimensions, filter state, mode and severity toggles persist in GameData/LogConsoleEnhanced/PluginData/session.cfg. If it is absent, the old GameData/KSPDev/LogConsoleEnhanced/Plugins/PluginData/session.cfg is copied, without removing or overwriting either saved file. Notes and detector rules remain at their existing paths.

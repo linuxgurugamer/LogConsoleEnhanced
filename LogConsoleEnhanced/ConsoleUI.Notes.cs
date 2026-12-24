@@ -17,7 +17,12 @@ sealed partial class ConsoleUI {
   Vector2 notesListScroll, noteBodyScroll;
 
   void GUIConsoleTabs() {
-    var tab = GUILayout.Toolbar(consoleTab, consoleTabs);
+    int tab;
+    using (new GUILayout.HorizontalScope()) {
+      tab = GUILayout.Toolbar(consoleTab, consoleTabs);
+      if (GUILayout.Button("Export Data...", MinSizeLayout))
+        guiActions.Add(GuiActionOpenExportWindow);
+    }
     if (tab != consoleTab) {
       guiActions.Add(() => {
         GuiActionAcceptQuickFilter();
@@ -55,7 +60,7 @@ sealed partial class ConsoleUI {
   void SaveNote(bool saveAsNew) {
     try {
       int index;
-      var draft = new NotesLibrary.Note(noteTitle, noteBody);
+      var draft = new NotesLibrary.Note(noteTitle, noteBody, DateTime.UtcNow);
       var updated = NotesLibrary.SaveCopy(notes, selectedNote, draft, saveAsNew, out index);
       NotesStorage.Save(updated);
       notes = updated;

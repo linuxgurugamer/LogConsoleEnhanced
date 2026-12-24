@@ -98,6 +98,10 @@ sealed class PersistentLogAggregator : BaseLogAggregator {
   /// <summary>Delete closed archives only; open file handles remain untouched.</summary>
   internal DiskLogCleanup.Result ClearArchivedLogs() {
     FlushBufferedLogs();
+    return DiskLogCleanup.Clear(KSPUtil.ApplicationRootPath, ActiveLogPaths());
+  }
+
+  internal string[] ActiveLogPaths() {
     var active = new List<string>();
     foreach (var writer in new[] { infoLogWriter, warningLogWriter, errorLogWriter }) {
       if (writer == null) {
@@ -109,7 +113,7 @@ sealed class PersistentLogAggregator : BaseLogAggregator {
       }
       active.Add(stream.Name);
     }
-    return DiskLogCleanup.Clear(KSPUtil.ApplicationRootPath, active);
+    return active.ToArray();
   }
 
   /// <inheritdoc/>
