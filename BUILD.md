@@ -1,28 +1,18 @@
-## For WINDOWS users
+# Building LogConsoleEnhanced
 
-To not deal with project settings make a drive `Q:` which points to the game's folder. Then, just
-load the project and it will pickup all the settings.
-```
-subst Q: <your KSP folder path>
-```
+Open `LogConsoleEnhanced.sln` in Visual Studio with .NET Framework 4.8.
+Set the `KSPDIR` environment variable to your KSP installation folder.
+The project expects the sibling `KSPDev_Utils` source project and
+ClickThroughBlocker installed in `GameData/000_ClickThroughBlocker`.
+See [source documentation](Source/README.md) for the T4 version generation.
 
-E.g. if you have installed your game into:
-```
-D:\Steam\steamapps\common\Kerbal Space Program\
-```
-then do:
-```
-subst Q: "D:\Steam\steamapps\common\Kerbal Space Program\"
-```
+The build produces `Source/bin/Release/LogConsoleEnhanced.dll` in Release
+configuration. The deployment and packaging scripts use
+`GameData/KSPDev/LogConsoleEnhanced/Plugins` and
+`LogConsoleEnhanced.version`. Check the local destination paths in
+`deploy.bat` and `buildRelease.bat` before running them.
 
-By default on build completion the mod's binary is copied into:
-```
-Q:\GameData\KSPDev\Plugins
-```
-
-But only if path `Q:\GameData` exists. So, if you haven't did the subst then there will be no the
-convinience option.
-
-## For iOS users
-
-Give your own iDeas ...
+The optional publishing scripts target the assumed GitHub repository
+`linuxgurugamer/LogConsoleEnhanced`. Confirm that repository and configure
+the new SpaceDock project ID before using the publishing scripts. Do not
+publish to the old upstream project.

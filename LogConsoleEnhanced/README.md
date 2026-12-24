@@ -1,0 +1,109 @@
+# Coding style
+The sources of this mod follow a rather strict code style. Unified style improves code readability and makes maintaining much more easy. The style used is a derivative from [Google Java Style](http://google.github.io/styleguide/javaguide.html). C# (as of compiler version 5) and Java are very similar in many semantic constructions so, Java style fits to C# code very well. Though, there are some exceptions.
+
+When making changes to the code, please, follow the code style-guide. Use common sense when something is not covered or following the style makes code looking weird. Though, the Google's style-guide is very comprehensive, and it's used by millions of Java-world people. If it doesn't cover your case then you're probably trying to do something unreasonable :)
+
+# Commits into the trunk
+* When you do a change try to break it down into as many small commits as possible. Reviewing of a small change is much easier.
+* Mod must build and work correctly after each commit.
+* Don't mix style/re-factoring changes with the functional changes. I.e. it's either a functional change or a re-factoring change. Not the both.
+* In the commit description always give the context.
+
+# Main points of the code style
+
+## C# specific requirements
+
+###### Namespace indentation
+Body of a namespace should not be indented. With [one class per module requirement](http://google.github.io/styleguide/javaguide.html#s3.4-class-declaration) it's a waste of space. It's a waste even without this requirement.
+
+```
+namespace MyMod {
+
+class MyClass {
+  // ... the body
+}
+
+}  // namespace
+```
+
+###### Member names
+Identifier names should follow [camel-case](http://google.github.io/styleguide/javaguide.html#s5.3-camel-case) rule. Method names start from a capitalized letter. Variables and fields start from a lower case letter (as in the Java style-guide).
+
+```
+class MyClass {
+  bool myField;
+
+  public void MyMethod() {
+    var myVar = true;
+  }
+}
+```
+
+###### Member visibility
+Don't set scope specifier for the private members. It's a default scope in C#.
+
+Don't make members protected or public unless you have an intent to let other people overriding the class. Normally, any public class should be either declared `sealed` or have a section explaining how to override it.
+
+When you need accessing object's properties inside the mod declare them `internal`. Or better declare the whole class `internal` to let people know this class is a utility object for the mod.
+
+###### Documentation
+Every public or protected method or class must have [a documentation section](https://msdn.microsoft.com/en-us/library/5ast78ax.aspx). Sometimes it makes sense to add comments to the private and internal members as well. It will help future maintainers to understand the mod's code.
+
+Note, that overriden members still need documentation. If behavior is not changed and there is nothing special to say about the overriden logic you may simply use `<inheritdoc/>` tag to refer to the parent's documentation.
+
+## Common style requirements
+It's strongly suggested to read the code style [publised](http://google.github.io/styleguide/javaguide.html) on the Google's site. It's very detailed and has helpful examples. This section doesn't cover all the aspects, it only helps to understand the basics.
+
+* Absolutely no tabs! The code should look exactly the same in any editor with any settings.
+* Everything wrapped in `{ }` must be indented by [exactly 2 spaces](http://google.github.io/styleguide/javaguide.html#s4.1.2-blocks-k-r-style). Opening bracket goes on the same line as the statement, and the closing bracket goes on a new line.
+* Maximum line length is 100 symbols. If the content doesn't fit then [wrap it](http://google.github.io/styleguide/javaguide.html#s4.5-line-wrapping).
+ * When wrapping a conditional statement (e.g. in `if` statement) the operand goes on the next line with it's right argument. It's OK to indent wrapped statements logically (e.g. to match parenthesis groups).
+ * Wrapped lines are indented with 4+ spaces. This way you will never confuse them with the statements.
+* One file must have exactly [one top-level class](http://google.github.io/styleguide/javaguide.html#s3.4-class-declaration). The name of the module should match the name of the class.
+* Not more than one statement per a line.
+
+
+# Quick Filter
+See [Quick Filter](QUICK_FILTER.md) for search behavior and testing instructions.
+
+# Silence rules
+See [Managing silence rules](SILENCE_RULES.md) for the rule manager, migration, diagnostics, bypass and retention.
+
+# Build and installation
+
+Requires KSP 1 and its managed Unity assemblies, the sibling KSPDev_Utils
+project, and [ClickThroughBlocker](https://github.com/linuxgurugamer/ClickThroughBlocker)
+(and its own dependencies). Set KSPDIR to your KSP installation directory.
+The project references GameData/000_ClickThroughBlocker/Plugins/ClickThroughBlocker.dll
+without copying or bundling it. Install ClickThroughBlocker separately.
+The console, settings and silence-rule windows all use its window wrappers;
+KSPAssemblyDependency declares the required API 1.0.
+
+Install LogConsoleEnhanced.dll in GameData/KSPDev/LogConsoleEnhanced/Plugins and the version
+metadata in GameData/KSPDev/LogConsoleEnhanced. The supplied InstallChecker logs the
+assembly version on startup and reports misplaced or duplicate DLL copies at
+the main menu. See the root README for migration from the former install folder.
+
+# Versioning
+
+The current release is 0.0.1.0. Edit the root LogConsoleEnhanced.version (the canonical
+version). A build synchronizes both GameData copies of LogConsoleEnhanced.version,
+then copies the nested version file to the output and the configured deployment
+folder. AssemblyVersion.tt, located in Source, generates AssemblyVersion.cs
+using MAJOR.MINOR.PATCH.BUILD, including assembly, file and informational
+versions. The generated file is checked in so builds without Visual Studio T4
+can compile this release. Visual Studio's Run Custom Tool regenerates it;
+the pre-build target runs TextTransform.exe when discovered under DevEnvDir or
+VSINSTALLDIR, or when passed explicitly with /p:TextTransformExe=FULL_PATH.
+If building without T4 after editing version metadata, regenerate
+AssemblyVersion.cs first. Properties/AssemblyInfo.cs retains only non-version
+attributes, including the renamed KSPAssembly identifier (API 2.1 retained).
+
+# Console appearance and settings
+See [Console settings](SETTINGS.md) for resizing, horizontal scrolling, highlighting and the settings editor.
+
+# Notes2Log and archive cleanup
+
+The third tab integrates the supplied Notes2Log editor and its Unity log
+markers, without a separate addon, toolbar icon, or extra assembly.
+See [Notes and disk logs](NOTES_AND_DISK_LOGS.md) for operation and migration.

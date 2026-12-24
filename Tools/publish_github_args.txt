@@ -1,7 +1,7 @@
---user=ihsoft
---repo=KSPDev_LogConsole
+--user=linuxgurugamer
+--repo=LogConsoleEnhanced
 --token=<<SECRET>>
 --changelog=../CHANGELOG.md
 --as_draft
---title=LogConsole v{tag}
---archive=../KSPDev_LogConsole_v2.1.zip
+--title=LogConsoleEnhanced v{tag}
+--archive=../LogConsoleEnhanced_v0.0.1.0.zip

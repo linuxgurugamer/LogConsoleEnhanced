@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="12.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" DefaultTargets="Build">
+  <PropertyGroup>
+    <ProjectGuid>{3AF7B56C-D140-488C-8F66-CDE221F67DC2}</ProjectGuid>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <OutputType>Library</OutputType>
+    <RootNamespace>KSPDev.LogConsoleEnhanced</RootNamespace>
+    <AssemblyName>LogConsoleEnhanced</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <TargetFrameworkProfile />
+    <NoWin32Manifest>False</NoWin32Manifest>
+    <SignAssembly>False</SignAssembly>
+    <DelaySign>False</DelaySign>
+    <RunPostBuildEvent>OnBuildSuccess</RunPostBuildEvent>
+    <AllowUnsafeBlocks>False</AllowUnsafeBlocks>
+    <NoStdLib>False</NoStdLib>
+    <TreatWarningsAsErrors>False</TreatWarningsAsErrors>
+    <IntermediateOutputPath>obj\$(Configuration)\</IntermediateOutputPath>
+    <WarningLevel>4</WarningLevel>
+    <RunCodeAnalysis>False</RunCodeAnalysis>
+    <SourceAnalysisOverrideSettingsFile>C:\Users\IH\AppData\Roaming\ICSharpCode\SharpDevelop5\Settings.SourceAnalysis</SourceAnalysisOverrideSettingsFile>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Platform)' == 'AnyCPU' ">
+    <PlatformTarget>x64</PlatformTarget>
+    <BaseAddress>4194304</BaseAddress>
+    <RegisterForComInterop>False</RegisterForComInterop>
+    <GenerateSerializationAssemblies>Auto</GenerateSerializationAssemblies>
+    <FileAlignment>4096</FileAlignment>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <OutputPath>bin\Debug\</OutputPath>
+    <DebugSymbols>True</DebugSymbols>
+    <DebugType>Full</DebugType>
+    <Optimize>False</Optimize>
+    <CheckForOverflowUnderflow>True</CheckForOverflowUnderflow>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <BaseIntermediateOutputPath>obj\</BaseIntermediateOutputPath>
+    <StartAction>Project</StartAction>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <OutputPath>bin\Release\</OutputPath>
+    <DebugSymbols>False</DebugSymbols>
+    <DebugType>None</DebugType>
+    <Optimize>True</Optimize>
+    <CheckForOverflowUnderflow>False</CheckForOverflowUnderflow>
+    <DefineConstants>TRACE</DefineConstants>
+    <BaseIntermediateOutputPath>obj\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\Assembly*.dll">
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\UnityEngine*.dll">
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="ClickThroughBlocker">
+      <HintPath>$(KSPDIR)\GameData\000_ClickThroughBlocker\Plugins\ClickThroughBlocker.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="AssemblyVersion.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>AssemblyVersion.tt</DependentUpon>
+    </Compile>
+    <Compile Include="InstallChecker.cs" />
+    <Compile Include="NotesLibrary.cs" />
+    <Compile Include="NotesStorage.cs" />
+    <Compile Include="ConsoleUI.Notes.cs" />
+    <Compile Include="ExceptionMonitor.cs" />
+    <Compile Include="ConsoleUI.Exceptions.cs" />
+    <Compile Include="DiskLogCleanup.cs" />
+    <Compile Include="ConsoleUI.DiskCleanup.cs" />
+    <Compile Include="BaseLogAggregator.cs" />
+    <Compile Include="CollapseLogAggregator.cs" />
+    <Compile Include="ConsoleUI.cs" />
+    <Compile Include="ConsoleUI.SilenceRules.cs" />
+    <Compile Include="ConsoleUI.Presentation.cs" />
+    <Compile Include="ConsoleUI.Settings.cs" />
+    <Compile Include="LogPresentation.cs" />
+    <Compile Include="SettingsValidation.cs" />
+    <Compile Include="LogFilter.cs" />
+    <Compile Include="LogInterceptor.cs" />
+    <Compile Include="LogRecord.cs" />
+    <Compile Include="PersistentLogAggregator.cs" />
+    <Compile Include="PlainLogAggregator.cs" />
+    <Compile Include="QuickFilter.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="SmartLogAggregator.cs" />
+    <Compile Include="SnapshotLogAggreator.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="AssemblyVersion.tt">
+      <Generator>TextTemplatingFileGenerator</Generator>
+      <LastGenOutput>AssemblyVersion.cs</LastGenOutput>
+    </None>
+    <None Include="..\LogConsoleEnhanced.version">
+      <Link>Root.LogConsoleEnhanced.version</Link>
+    </None>
+    <None Include="..\GameData\KSPDev\LogConsoleEnhanced\LogConsoleEnhanced.version">
+      <Link>LogConsoleEnhanced.version</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\KSPDev_Utils\KSPDev_Utils.csproj">
+      <Project>{01a7b80c-e283-4651-b879-3cc5efaaa1a4}</Project>
+      <Name>KSPDev_Utils</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <PropertyGroup>
+    <TextTransformExe Condition="'$(TextTransformExe)' == '' and Exists('$(DevEnvDir)TextTransform.exe')">$(DevEnvDir)TextTransform.exe</TextTransformExe>
+    <TextTransformExe Condition="'$(TextTransformExe)' == '' and Exists('$(VSINSTALLDIR)Common7\IDE\TextTransform.exe')">$(VSINSTALLDIR)Common7\IDE\TextTransform.exe</TextTransformExe>
+  </PropertyGroup>
+  <Target Name="GenerateLogConsoleEnhancedVersion" BeforeTargets="BeforeBuild">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\LogConsoleEnhanced.version" DestinationFiles="$(MSBuildProjectDirectory)\..\GameData\KSPDev\LogConsoleEnhanced\LogConsoleEnhanced.version" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\LogConsoleEnhanced.version" DestinationFiles="$(MSBuildProjectDirectory)\..\GameData\KSPDev\LogConsoleEnhanced.version" SkipUnchangedFiles="true" />
+    <Exec Condition="'$(TextTransformExe)' != ''" Command="&quot;$(TextTransformExe)&quot; &quot;$(MSBuildProjectDirectory)\AssemblyVersion.tt&quot;" />
+    <Error Condition="!Exists('$(MSBuildProjectDirectory)\AssemblyVersion.cs')" Text="AssemblyVersion.cs is missing. Run AssemblyVersion.tt or set TextTransformExe." />
+    <Message Condition="'$(TextTransformExe)' == ''" Importance="High" Text="Using checked-in AssemblyVersion.cs. Regenerate AssemblyVersion.tt after changing LogConsoleEnhanced.version." />
+  </Target>
+  <PropertyGroup>
+    <PostBuildEvent>set KSPDIR=$(KSPDIR)
+
+IF "%25KSPDIR%25"=="" (
+
+	ECHO Configuration error - KSPDIR not specified in project.
+
+	ECHO Either set KSPDIR environment variable or edit LogConsoleEnhanced.csproj
+
+	PAUSE
+
+	GOTO DONE
+
+)
+
+start /D $(SolutionDir) /WAIT deploy.bat  $(TargetDir) $(TargetFileName) $(TargetName)
+
+if $(ConfigurationName) == Release (	
+
+	start /D $(SolutionDir) /WAIT buildRelease.bat $(TargetDir) $(TargetFileName) $(TargetName)
+
+)</PostBuildEvent>
+  </PropertyGroup>
+  <PropertyGroup>
+    <PreBuildEvent>
+"$(DevEnvDir)\texttransform.exe" "$(ProjectDir)AssemblyVersion.tt"</PreBuildEvent>
+  </PropertyGroup>
+</Project>

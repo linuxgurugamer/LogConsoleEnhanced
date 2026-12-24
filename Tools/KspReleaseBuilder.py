@@ -394,7 +394,7 @@ class Builder(object):
         continue
       # Expect: [assembly: AssemblyVersion("X.Y.Z")]
       matches = re.match(
-          r'\[assembly: AssemblyVersion.*\("(\d+)\.(\d+)\.(\*|\d+)(.(\*|\d+))?"\)\]', line)
+          r'\[assembly: AssemblyVersion.*\("(\d+)\.(\d+)\.(\*|\d+)(.(\*|\d+))?"\)\]', line.lstrip())
       if matches:
         self.__MakeVersion(
             matches.group(1), matches.group(2), matches.group(3), matches.group(5) or 0)
@@ -421,8 +421,8 @@ class Builder(object):
       exit(-1)
     content['VERSION']['MAJOR'] = self.VERSION[0]
     content['VERSION']['MINOR'] = self.VERSION[1]
-    content['VERSION']['BUILD'] = self.VERSION[2]
-    content['VERSION']['PATCH'] = self.VERSION[3]
+    content['VERSION']['PATCH'] = self.VERSION[2]
+    content['VERSION']['BUILD'] = self.VERSION[3]
     with open(version_file, 'w') as fp:
       json.dump(content, fp, indent=4, sort_keys=True)
   

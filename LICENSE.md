@@ -1,8 +1,8 @@
-# KSPDev: Kerbal Development tools - LogConsole
+# KSPDev: Kerbal Development tools - LogConsoleEnhanced
 
 Author: igor.zavoychinskiy@gmail.com
 
-GitHub: https://github.com/ihsoft/KSPDev_LogConsole/tree/master
+GitHub: https://github.com/ihsoft/KSPDev%5FLogConsole/tree/master
 
 Forum thread: http://forum.kerbalspaceprogram.com/index.php?/topic/150786-12-kspdev-logconsole-utils
 

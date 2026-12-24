@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>LogConsoleEnhanced.QuickFilter.Tests</AssemblyName>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Source/DiskLogCleanup.cs" Link="DiskLogCleanup.cs" />
+    <Compile Include="../Source/NotesLibrary.cs" Link="NotesLibrary.cs" />
+    <Compile Include="../Source/QuickFilter.cs" Link="QuickFilter.cs" />
+    <Compile Include="../Source/LogPresentation.cs" Link="LogPresentation.cs" />
+    <Compile Include="../Source/SettingsValidation.cs" Link="SettingsValidation.cs" />
+    <Compile Include="../Source/LogInterceptor.cs" Link="LogInterceptor.cs" />
+    <Compile Include="../Source/LogRecord.cs" Link="LogRecord.cs" />
+    <Compile Include="../Source/LogFilter.cs" Link="LogFilter.cs" />
+    <Compile Include="../Source/BaseLogAggregator.cs" Link="BaseLogAggregator.cs" />
+    <Compile Include="../Source/PlainLogAggregator.cs" Link="PlainLogAggregator.cs" />
+    <Compile Include="../Source/CollapseLogAggregator.cs" Link="CollapseLogAggregator.cs" />
+    <Compile Include="../Source/SmartLogAggregator.cs" Link="SmartLogAggregator.cs" />
+    <Compile Include="../Source/SnapshotLogAggreator.cs" Link="SnapshotLogAggreator.cs" />
+  </ItemGroup>
+</Project>

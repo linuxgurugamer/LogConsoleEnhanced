@@ -1,9 +1,22 @@
-# KSPDev: Kerbal Development tools - LogConsole
+# LogConsoleEnhanced
 
-`LogConsole` is an advanced console for in-game logging system. Supports persistense, filtering,
+`LogConsoleEnhanced` is an advanced console for in-game logging system. Supports persistence, filtering,
 records grouping, and many more. See [here](http://imgur.com/a/rwAyt) how it may look.
 
-Read more details in [Wiki](https://github.com/ihsoft/KSPDev_LogConsole/wiki).
+Original upstream documentation: [Wiki](https://github.com/ihsoft/KSPDev%5FLogConsole/wiki).
 
 Read discussions, ask questions and suggest features on
 [forum](http://forum.kerbalspaceprogram.com/index.php?/topic/150786-12-kspdev-logconsole-utils).
+
+## Upgrading from the previous mod
+
+The new install folder is `GameData/KSPDev/LogConsoleEnhanced` and the
+binary is `LogConsoleEnhanced.dll`. Before upgrading, close KSP and back up
+your old installation. Copy the contents of the former
+`GameData/KSPDev/LogConsole/Plugins/PluginData` directory to the new
+`Plugins/PluginData` directory, including your settings, session, notes and
+exception-detector configuration files. Remove the old mod directory and
+any old version metadata after verifying the backup; do not run both DLLs
+at once. Leave the shared KSPDev utilities and `GameData/KSPDev/logs` intact.
+No automatic deletion or migration is performed.
+

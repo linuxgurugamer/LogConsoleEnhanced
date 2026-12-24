@@ -1,3 +1,7 @@
+# 0.0.1.0 (rename)
+* Rename the mod, assembly, project, install paths and version metadata to LogConsoleEnhanced.
+* Preserve the existing release version and log-console behavior.
+
 # 2.1 (April 27th, 2020):
 * [Change] Stop complaining about KSP minor version change.
 
@@ -37,17 +41,17 @@
 * [Enhancement #16] Add a quick filter ability.
 * [Enhancement #17] Resolve assembly paths in the stack trace info.
 
-# KPSPDev_LogConsole v0.14.0 (May 25th, 2017):
+# Original upstream v0.14.0 (May 25th, 2017):
 * KSP 1.3 support.
 
-# KPSPDev_LogConsole v0.13.1 (February 6th, 2017):
+# Original upstream v0.13.1 (February 6th, 2017):
 * [Enhancement #6] Introduce a setting for logs retention.
 * [Change] Stop storing log records in `LogInterceptor`. Aggregators do it when needed.
 
-# KPSPDev_LogConsole v0.13.0 (January 8th, 2017):
+# Original upstream v0.13.0 (January 8th, 2017):
 * [Change] Rename .settings files into .cfg, and move them into PluginData.
 * [Change] Refine overrides and filters for KSP 1.2.
 * [Change] Use KSPDev_Utils v0.20.0.
 
-# KPSPDev_LogConsole v0.12.0 (January 3rd, 2017):
+# Original upstream v0.12.0 (January 3rd, 2017):
 * Initial CKAN version.
