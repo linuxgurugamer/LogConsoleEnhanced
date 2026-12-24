@@ -5,7 +5,7 @@
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
     <OutputType>Library</OutputType>
-    <RootNamespace>KSPDev.LogConsoleEnhanced</RootNamespace>
+    <RootNamespace>LogConsoleEnhanced</RootNamespace>
     <AssemblyName>LogConsoleEnhanced</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <AppDesignerFolder>Properties</AppDesignerFolder>
@@ -101,7 +101,7 @@
     <None Include="..\LogConsoleEnhanced.version">
       <Link>Root.LogConsoleEnhanced.version</Link>
     </None>
-    <None Include="..\GameData\KSPDev\LogConsoleEnhanced\LogConsoleEnhanced.version">
+    <None Include="..\GameData\LogConsoleEnhanced\LogConsoleEnhanced.version">
       <Link>LogConsoleEnhanced.version</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
@@ -121,8 +121,8 @@
     <TextTransformExe Condition="'$(TextTransformExe)' == '' and Exists('$(VSINSTALLDIR)Common7\IDE\TextTransform.exe')">$(VSINSTALLDIR)Common7\IDE\TextTransform.exe</TextTransformExe>
   </PropertyGroup>
   <Target Name="GenerateLogConsoleEnhancedVersion" BeforeTargets="BeforeBuild">
-    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\LogConsoleEnhanced.version" DestinationFiles="$(MSBuildProjectDirectory)\..\GameData\KSPDev\LogConsoleEnhanced\LogConsoleEnhanced.version" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\LogConsoleEnhanced.version" DestinationFiles="$(MSBuildProjectDirectory)\..\GameData\KSPDev\LogConsoleEnhanced.version" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\LogConsoleEnhanced.version" DestinationFiles="$(MSBuildProjectDirectory)\..\GameData\LogConsoleEnhanced\LogConsoleEnhanced.version" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\LogConsoleEnhanced.version" DestinationFiles="$(MSBuildProjectDirectory)\..\GameData\LogConsoleEnhanced.version" SkipUnchangedFiles="true" />
     <Exec Condition="'$(TextTransformExe)' != ''" Command="&quot;$(TextTransformExe)&quot; &quot;$(MSBuildProjectDirectory)\AssemblyVersion.tt&quot;" />
     <Error Condition="!Exists('$(MSBuildProjectDirectory)\AssemblyVersion.cs')" Text="AssemblyVersion.cs is missing. Run AssemblyVersion.tt or set TextTransformExe." />
     <Message Condition="'$(TextTransformExe)' == ''" Importance="High" Text="Using checked-in AssemblyVersion.cs. Regenerate AssemblyVersion.tt after changing LogConsoleEnhanced.version." />

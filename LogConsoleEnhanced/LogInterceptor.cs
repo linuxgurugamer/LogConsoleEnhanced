@@ -14,7 +14,7 @@ namespace KSPDev.LogConsoleEnhanced {
   
 /// <summary>An alternative log processor that allows better logs handling.</summary>
 /// <remarks>Keep it static!</remarks>
-[PersistentFieldsFileAttribute("KSPDev/LogConsoleEnhanced/Plugins/PluginData/settings.cfg",
+[PersistentFieldsFileAttribute("LogConsoleEnhanced/PluginData/settings.cfg",
                                "LogInterceptor")]
 public static class LogInterceptor {
 

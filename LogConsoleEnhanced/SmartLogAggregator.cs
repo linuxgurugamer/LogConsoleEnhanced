@@ -9,7 +9,7 @@ using System.Linq;
 namespace KSPDev.LogConsoleEnhanced {
 
 /// <summary>A log capturer that aggregates logs globally by the content.</summary>
-[PersistentFieldsFileAttribute("KSPDev/LogConsoleEnhanced/Plugins/PluginData/settings.cfg",
+[PersistentFieldsFileAttribute("LogConsoleEnhanced/PluginData/settings.cfg",
                                "SmartLogAggregator")]
 sealed class SmartLogAggregator : BaseLogAggregator {
   /// <summary>Log index used by smart logging.</summary>

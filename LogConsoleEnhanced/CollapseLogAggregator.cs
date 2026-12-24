@@ -9,7 +9,7 @@ using System.Linq;
 namespace KSPDev.LogConsoleEnhanced {
 
 /// <summary>A log capturer that collapses last repeated records into one.</summary>
-[PersistentFieldsFileAttribute("KSPDev/LogConsoleEnhanced/Plugins/PluginData/settings.cfg",
+[PersistentFieldsFileAttribute("LogConsoleEnhanced/PluginData/settings.cfg",
                                "CollapseLogAggregator")]
 sealed class CollapseLogAggregator : BaseLogAggregator {
   /// <inheritdoc/>

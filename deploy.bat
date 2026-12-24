@@ -13,7 +13,6 @@ set GAMEDIR=LogConsoleEnhanced
 set GAMEDATA=GameData
 set VERSIONFILE=LogConsoleEnhanced.version
 
-set DP0=r:\dp0\kspdev
 
 copy /Y "%1%2" "%GAMEDATA%\%GAMEDIR%\Plugins"
 copy /Y "%1%3".pdb "%GAMEDATA%\%GAMEDIR%\Plugins"

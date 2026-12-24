@@ -11,7 +11,7 @@ using UnityEngine;
 namespace KSPDev.LogConsoleEnhanced {
 
 /// <summary>Source silence rules and capture-level diagnostics (not Quick Filter rules).</summary>
-[PersistentFieldsFileAttribute("KSPDev/LogConsoleEnhanced/Plugins/PluginData/settings.cfg", "LogFilter")]
+[PersistentFieldsFileAttribute("LogConsoleEnhanced/PluginData/settings.cfg", "LogFilter")]
 static class LogFilter {
   [PersistentField("PrefixMatchFilter/sourcePrefix", isCollection = true)]
   public static List<string> prefixFilter = new List<string>();

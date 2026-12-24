@@ -9,7 +9,7 @@ using System.Linq;
 namespace KSPDev.LogConsoleEnhanced {
 
 /// <summary>A log capturer that just accumulates all logs in a plain list.</summary>
-[PersistentFieldsFileAttribute("KSPDev/LogConsoleEnhanced/Plugins/PluginData/settings.cfg",
+[PersistentFieldsFileAttribute("LogConsoleEnhanced/PluginData/settings.cfg",
                                "PlainLogAggregator")]
 sealed class PlainLogAggregator : BaseLogAggregator {
   /// <inheritdoc/>

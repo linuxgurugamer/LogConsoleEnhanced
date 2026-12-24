@@ -31,7 +31,7 @@
 
 Click **Settings** on the console toolbar. Each page edits a draft. **Apply**
 validates all pages, updates the live fields and saves the relevant groups to
-GameData/KSPDev/LogConsoleEnhanced/Plugins/PluginData/settings.cfg. **Revert unsaved**
+GameData/LogConsoleEnhanced/PluginData/settings.cfg. **Revert unsaved**
 reloads the current applied values, and **Close / Cancel** discards unapplied
 draft changes. The reset-window button acts immediately.
 

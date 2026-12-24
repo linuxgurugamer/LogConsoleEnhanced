@@ -22,7 +22,7 @@ namespace KSPDev.LogConsoleEnhanced {
 /// <para>Persistent logging must be explicitly enabled via <c>PersistentLogs-settings.cfg</c>
 /// </para>
 /// </remarks>
-[PersistentFieldsFileAttribute("KSPDev/LogConsoleEnhanced/Plugins/PluginData/settings.cfg",
+[PersistentFieldsFileAttribute("LogConsoleEnhanced/PluginData/settings.cfg",
                                "PersistentLog")]
 sealed class PersistentLogAggregator : BaseLogAggregator {
   [PersistentField("enableLogger")]

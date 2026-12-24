@@ -18,5 +18,6 @@ your old installation. Copy the contents of the former
 exception-detector configuration files. Remove the old mod directory and
 any old version metadata after verifying the backup; do not run both DLLs
 at once. Leave the shared KSPDev utilities and `GameData/KSPDev/logs` intact.
+For settings.cfg specifically, copy it to GameData/LogConsoleEnhanced/PluginData/settings.cfg. Other configuration paths are unchanged.
 No automatic deletion or migration is performed.
 

@@ -14,7 +14,7 @@ namespace KSPDev.LogConsoleEnhanced {
 
 /// <summary>A console to display Unity's debug logs in-game.</summary>
 [KSPAddon(KSPAddon.Startup.Instantly, true /*once*/)]
-[PersistentFieldsFileAttribute("KSPDev/LogConsoleEnhanced/Plugins/PluginData/settings.cfg", "UI")]
+[PersistentFieldsFileAttribute("LogConsoleEnhanced/PluginData/settings.cfg", "UI")]
 [PersistentFieldsFileAttribute("KSPDev/LogConsoleEnhanced/Plugins/PluginData/session.cfg", "UI",
                                StdPersistentGroups.SessionGroup)]
 sealed partial class ConsoleUI : MonoBehaviour {
