@@ -96,7 +96,7 @@
     <Compile Include="FSUtils\KspPaths.cs" />
     <Compile Include="GUIUtils\AbstractHermeticGUIControl.cs" />
     <Compile Include="GUIUtils\GUILayoutButtons.cs" />
-    <Compile Include="GUIUtils\GuiLayoutStringTable.cs" />
+    <Compile Include="GUIUtils\GUILayoutStringTable.cs" />
     <Compile Include="GUIUtils\GUILayoutVerticalScrollView.cs" />
     <Compile Include="GUIUtils\GuiMatrixScope.cs" />
     <Compile Include="GUIUtils\GuiScale.cs" />
