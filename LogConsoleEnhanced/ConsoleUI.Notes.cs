@@ -20,7 +20,7 @@ sealed partial class ConsoleUI {
     int tab;
     using (new GUILayout.HorizontalScope()) {
       tab = GUILayout.Toolbar(consoleTab, consoleTabs);
-      if (GUILayout.Button("Export Data...", MinSizeLayout))
+      if (GUILayout.Button("Advanced Export...", MinSizeLayout))
         guiActions.Add(GuiActionOpenExportWindow);
     }
     if (tab != consoleTab) {

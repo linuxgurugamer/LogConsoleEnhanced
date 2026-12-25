@@ -29,3 +29,8 @@ No automatic deletion or migration is performed.
 
 ## Data export
 Open **Export Data...** beside the three tabs. Version 0.0.1.1 implements the shared setup and preview only; no files are written.
+
+
+## Diagnostic exports (0.0.2.16)
+
+Install ToolbarController and ClickThroughBlocker. The Diagnostics toolbar button opens Simple Diagnostic Export, which requires raw-data confirmation and copies the current on-disk save (if loaded) and diagnostic logs, settings and inventory into a local ZIP. The console Advanced Export button keeps configurable export options, including independent ModuleManager logs/cache and current save. Review raw packages before sharing.

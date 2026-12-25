@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../LogConsoleEnhanced/DiagnosticPackage.cs" Link="DiagnosticPackage.cs" />
+    <Compile Include="../LogConsoleEnhanced/DiagnosticExtras.cs" Link="DiagnosticExtras.cs" />
     <Compile Include="../LogConsoleEnhanced/StoredZipWriter.cs" Link="StoredZipWriter.cs" />
     <Compile Include="../LogConsoleEnhanced/SessionSettingsMigration.cs" Link="SessionSettingsMigration.cs" />
     <Compile Include="../LogConsoleEnhanced/ExportAttachments.cs" Link="ExportAttachments.cs" />

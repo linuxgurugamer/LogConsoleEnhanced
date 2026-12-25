@@ -1,3 +1,7 @@
+# 0.0.2.16
+* Add Simple Diagnostic Export via a new ToolbarController diagnostics button and 32×32 icon. After explicit raw-data confirmation, package current log writers, KSP/Player/Exception Detector/MM logs, MM cache, game/mod settings, system/mod/assembly inventory and the current on-disk save folder.
+* Retain Advanced Export with independent ModuleManager log/cache and current-save options, privacy gating and confirmation. Copy save trees read-only, preserve empty directories, report unavailable files, skip redirects and support cancellation and progress. Simple exports do not change Advanced presets or the watermark.
+
 # 0.0.2.15
 * Add a horizontal draggable splitter between Export Data options and preview. Reallocate height without moving the window or footer; clamp both panes to their minimum heights and retain the preview-only corner resize.
 

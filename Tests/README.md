@@ -192,3 +192,7 @@ Run `python Tests/verify_archive_window.py` to verify the separate UI, lifecycle
 ## Export pane splitter (0.0.2.15)
 
 Run `python Tests/verify_export_splitter.py` for the source-level splitter geometry, input ownership and lifecycle checks. The desktop regression project also covers geometry bounds and non-cumulative displacement; see EXPORT_REGRESSION.md for in-game acceptance.
+
+## Simple diagnostics (0.0.2.16)
+
+Run `python Tests/verify_simple_diagnostics.py` and desktop TestSimpleDiagnostics for toolbar wiring, icon dimensions, independent extras, save tree, privacy gating, missing files and cancellation. Runtime checklist: EXPORT_REGRESSION.md.

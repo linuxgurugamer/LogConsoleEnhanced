@@ -10,7 +10,7 @@ assert callback.index('DrawResizeHandle(') < callback.index('DrawExportSplitter(
 assert 'float splitterTop = LogPresentation.ExportHeaderHeight + exportOptionsHeight;' in callback
 assert 'new Rect(8, splitterTop, width, LogPresentation.ExportSplitterHeight)' in callback
 assert 'float previewTop = splitterTop + LogPresentation.ExportSplitterHeight;' in callback
-assert 'if (!ExportBusy) DrawExportSplitter(splitterId, splitter);' in callback
+assert 'if (!ExportBusy && !exportConfirmRaw) DrawExportSplitter(splitterId, splitter);' in callback
 assert 'DrawExportOptions(new Rect(8, LogPresentation.ExportHeaderHeight, width, exportOptionsHeight)' in callback
 assert 'DrawExportPreview(new Rect(8, previewTop, width, previewHeight)' in callback
 assert 'DrawExportFooter(valid)' in callback and 'DrawExportFooter(false)' in callback

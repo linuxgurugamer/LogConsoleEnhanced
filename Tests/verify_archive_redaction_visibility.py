@@ -11,7 +11,8 @@ assert 'if (!exportZip) return;' in refresh and 'exportRedact' not in refresh
 setter = ui.split('void SetExportArchiveOptions(bool zip, bool redact) {', 1)[1].split('IEnumerable<ExportRecord>', 1)[0]
 assert 'exportArchiveNames.Clear()' not in setter
 assert 'exportArchiveChoices =' not in setter and 'exportSelectCurrentArchives =' not in setter
-assert 'if (redact) exportRawLogs = exportConfig = false;' in setter
+assert 'if (redact) {' in setter and 'exportRawLogs = exportConfig = false;' in setter
+assert 'exportMmLogs = exportMmCache = exportCurrentSave = false;' in setter
 assert 'if (zip && !wasZip) RefreshArchiveChoices();' in setter
 archive_ui = (src / 'ConsoleUI.ExportArchives.cs').read_text()
 picker = archive_ui.split('void DrawArchiveOptions(GUIStyle textStyle) {', 1)[1]
@@ -34,10 +35,10 @@ assert 'archiveMode: archiveMode' in ui and 'diskLogAggregator.FlushBufferedLogs
 assert 'ArchiveExportPolicy.Effective(archiveMode ?? ArchiveExportMode.Raw, redacted)' in package
 assert 'mode == ArchiveExportMode.Raw && !reportRedacted' in privacy
 assert 'if (rawLogs && !redacted)' in package and 'if (config && !redacted)' in package
-assert 'if (mode != ArchiveExportMode.Exclude && archives != null && archives.Length > 0)' in package
+assert 'if (mode != ArchiveExportMode.Exclude && archives != null && archives.Length > 0' in package
 assert 'if (!available.Contains(name))' in package
 assert 'if (mode == ArchiveExportMode.Redacted)' in package
-redactor = package.split('static ExportPrivacy.ArchiveStatistics AddRedactedArchive', 1)[1].split('static void AddFile(', 1)[0]
+redactor = package.split('static ExportPrivacy.ArchiveStatistics AddRedactedArchive', 1)[1].split('static void AddTree(', 1)[0]
 assert 'Attachments/Redacted/' in redactor and 'ExportPrivacy.RedactArchive(' in redactor
 assert 'FileAccess.Read, FileShare.ReadWrite | FileShare.Delete' in redactor and 'input.Length' in redactor
 assert 'FileAttributes.ReparsePoint' in redactor and 'catch' not in redactor and 'AddFile(' not in redactor

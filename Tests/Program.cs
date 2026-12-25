@@ -1019,6 +1019,105 @@ static class Program {
     } finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
   }
 
+  static void TestSimpleDiagnostics() {
+    var token = System.Threading.CancellationToken.None;
+    string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+    try {
+      string output = Path.Combine(root, "exports");
+      Action<string,string> put = (relative, content) => {
+        string path = Path.Combine(root, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        File.WriteAllText(path, content);
+      };
+      put("KSP.log", "KSP");
+      put("Player.log", "player");
+      put("settings.cfg", "game settings");
+      put("GameData/LogConsoleEnhanced/PluginData/settings.cfg", "mod settings");
+      put("GameData/ModuleManager.ConfigCache", "cache");
+      put("Logs/ModuleManager/ModuleManager.log", "mm");
+      put("Logs/ModuleManager/MMPatch.log", "patch");
+      put(LogPaths.ExceptionLog, "detector");
+      put(LogPaths.PersistentDirectory + "/current.INFO.txt", "current");
+      put(LogPaths.PersistentDirectory + "/old.INFO.txt", "historical");
+      put("custom/current.ERROR.txt", "custom current");
+      put("saves/My Save/persistent.sfs", "persistent");
+      put("saves/My Save/Ships/VAB/rocket.craft", "rocket");
+      put("saves/My Save/Backup/quicksave.sfs", "backup");
+      put("saves/Other/persistent.sfs", "other save");
+      Directory.CreateDirectory(Path.Combine(root, "saves/My Save/Empty"));
+      string[] current = { Path.Combine(root, LogPaths.PersistentDirectory, "current.INFO.txt"),
+          Path.Combine(root, "custom/current.ERROR.txt") };
+      var extras = DiagnosticExtras.Simple("My Save");
+      Func<string,ExportRequest> req = name => new ExportRequest(ExportSource.Console, ExportFormat.Log, name);
+      var reports = new ExportSnapshot[0];
+      string save = DiagnosticPackage.Save(output, root, reports, req("simple"),
+          true, true, true, activePaths: current, extras: extras);
+      using (var zip = System.IO.Compression.ZipFile.OpenRead(save)) {
+        foreach (string relative in new[] { "KSP.log", "Player.log", "settings.cfg",
+            "GameData/LogConsoleEnhanced/PluginData/settings.cfg", "GameData/ModuleManager.ConfigCache",
+            "Logs/ModuleManager/ModuleManager.log", "Logs/ModuleManager/MMPatch.log", LogPaths.ExceptionLog,
+            LogPaths.PersistentDirectory + "/current.INFO.txt", LogPaths.PersistentDirectory + "/current.ERROR.txt",
+            "saves/My Save/persistent.sfs", "saves/My Save/Ships/VAB/rocket.craft",
+            "saves/My Save/Backup/quicksave.sfs", "saves/My Save/Empty/" }) {
+          Check(zip.GetEntry("Attachments/" + relative) != null, "simple diagnostic includes " + relative);
+        }
+        Check(zip.GetEntry("InstalledMods.txt") != null && zip.GetEntry("LoadedAssemblies.txt") != null
+            && zip.GetEntry("SystemInformation.txt") != null && zip.GetEntry("ExportSummary.txt") != null,
+            "simple diagnostics include system inventory");
+        Check(zip.GetEntry("Attachments/" + LogPaths.PersistentDirectory + "/old.INFO.txt") == null
+            && zip.GetEntry("Attachments/saves/Other/persistent.sfs") == null, "no historical logs or adjacent saves");
+        using (var reader = new StreamReader(zip.GetEntry("Attachments/saves/My Save/persistent.sfs").Open()))
+          Check(reader.ReadToEnd() == "persistent", "save file bytes preserved");
+      }
+      Check(File.ReadAllText(Path.Combine(root, "saves/My Save/persistent.sfs")) == "persistent",
+          "original save remains untouched");
+      var independent = new DiagnosticExtras(true, false, false, null);
+      string mmOnly = DiagnosticPackage.Save(output, root, reports, req("mm-only"), false, false, false, extras: independent);
+      using (var zip = System.IO.Compression.ZipFile.OpenRead(mmOnly))
+        Check(zip.GetEntry("Attachments/Logs/ModuleManager/ModuleManager.log") != null
+            && zip.GetEntry("Attachments/GameData/ModuleManager.ConfigCache") == null
+            && zip.GetEntry("Attachments/KSP.log") == null, "MM logs independent of cache and raw logs");
+      string cacheOnly = DiagnosticPackage.Save(output, root, reports, req("cache-only"), false, false, false,
+          extras: new DiagnosticExtras(false, true, false, null));
+      using (var zip = System.IO.Compression.ZipFile.OpenRead(cacheOnly))
+        Check(zip.GetEntry("Attachments/GameData/ModuleManager.ConfigCache") != null
+            && zip.GetEntry("Attachments/Logs/ModuleManager/ModuleManager.log") == null,
+            "MM cache independent of MM logs");
+      string safe = DiagnosticPackage.Save(output, root, reports, req("private"), true, true, false,
+          redacted: true, activePaths: current, extras: extras);
+      using (var zip = System.IO.Compression.ZipFile.OpenRead(safe))
+        Check(!zip.Entries.Any(e => e.FullName.StartsWith("Attachments/")), "report privacy blocks every raw extra");
+      string noSave = DiagnosticPackage.Save(output, root, reports, req("missing-save"), false, false, false,
+          extras: new DiagnosticExtras(false, false, true, "../Other"));
+      using (var zip = System.IO.Compression.ZipFile.OpenRead(noSave))
+      using (var reader = new StreamReader(zip.GetEntry("ExportSummary.txt").Open()))
+        Check(!zip.Entries.Any(e => e.FullName.StartsWith("Attachments/saves/")) && reader.ReadToEnd().Contains("Current save unavailable"),
+            "invalid save name reported rather than traversed");
+      Check(!DiagnosticExtras.SafeSegment("..") && !DiagnosticExtras.SafeSegment("a/b")
+          && !DiagnosticExtras.SafeSegment("a\\b") && !DiagnosticExtras.SafeSegment("CON.txt")
+          && DiagnosticExtras.SafeSegment("My Save"), "safe save name validation");
+      // A redirected file must never be copied. Windows may require symlink privileges.
+      try {
+        File.CreateSymbolicLink(Path.Combine(root, "saves/My Save/redirect.sfs"), Path.Combine(root, "saves/Other/persistent.sfs"));
+        string redirected = DiagnosticPackage.Save(output, root, reports, req("redirect"), false, false, false,
+            extras: new DiagnosticExtras(false, false, true, "My Save"));
+        using (var zip = System.IO.Compression.ZipFile.OpenRead(redirected))
+          Check(zip.GetEntry("Attachments/saves/My Save/redirect.sfs") == null, "redirected save file excluded");
+      } catch (UnauthorizedAccessException) { } catch (IOException) { } catch (PlatformNotSupportedException) { }
+      File.WriteAllBytes(Path.Combine(root, "saves/My Save/large.sfs"), new byte[200000]);
+      using (var cancellation = new System.Threading.CancellationTokenSource()) {
+        bool cancelled = false;
+        try {
+          DiagnosticPackage.Save(output, root, reports, req("cancel-save"), false, false, false,
+              token: cancellation.Token, bytes: (done, total) => { if (done > 0 && total == 200000) cancellation.Cancel(); },
+              extras: new DiagnosticExtras(false, false, true, "My Save"));
+        } catch (OperationCanceledException) { cancelled = true; }
+        Check(cancelled && !File.Exists(Path.Combine(output, "cancel-save.zip"))
+            && !Directory.GetFiles(output, "*.tmp").Any(), "cancel save copy prevents publishing partial package");
+      }
+    } finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+  }
+
   static void TestStoredZipWriter() {
     // The independent framework ZIP reader is used ONLY in this desktop test project.
     var payload = System.Text.Encoding.ASCII.GetBytes("123456789");
@@ -1133,6 +1232,7 @@ static class Program {
       TestExportPhase9();
       TestExportRemaining();
       TestArchiveRedaction();
+      TestSimpleDiagnostics();
       TestStoredZipWriter();
       TestSessionSettingsMigration();
       TestMatching();

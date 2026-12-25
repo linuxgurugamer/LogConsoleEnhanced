@@ -18,6 +18,7 @@ sealed partial class ConsoleUI {
     internal string From = "", To = "";
     internal bool Annotations, Rate, Rules;
     internal bool Summary, Zip, Extra, Raw, Config, SystemInfo, Redact = true;
+    internal bool MmLogs, MmCache, CurrentSave;
     internal ArchiveExportMode ArchiveMode = ArchiveExportMode.Raw;
     internal ConfigNode Encode(string tag) {
       var n = new ConfigNode(tag);
@@ -31,6 +32,7 @@ sealed partial class ConsoleUI {
       n.AddValue("zip", Zip); n.AddValue("extra", Extra); n.AddValue("raw", Raw);
       n.AddValue("config", Config); n.AddValue("system", SystemInfo); n.AddValue("redact", Redact);
       n.AddValue("archiveMode", (int)ArchiveMode);
+      n.AddValue("mmLogs", MmLogs); n.AddValue("mmCache", MmCache); n.AddValue("currentSave", CurrentSave);
       n.AddValue("annotations", Annotations); n.AddValue("rate", Rate); n.AddValue("rules", Rules);
       return n;
     }
@@ -52,6 +54,9 @@ sealed partial class ConsoleUI {
         // Old presets retain the old behavior (raw only when report privacy is off).
         ArchiveMode = n.GetValue("archiveMode") == null ? ArchiveExportMode.Raw
             : (ArchiveExportMode)ReadInt(n,"archiveMode",0,2,0),
+        MmLogs = n.GetValue("mmLogs") == null ? ReadBool(n,"raw") : ReadBool(n,"mmLogs"),
+        MmCache = n.GetValue("mmCache") == null ? ReadBool(n,"config") : ReadBool(n,"mmCache"),
+        CurrentSave = ReadBool(n,"currentSave"),
         Raw = ReadBool(n,"raw"), Config = ReadBool(n,"config"), SystemInfo = ReadBool(n,"system"), Redact = n.GetValue("redact") == null || ReadBool(n,"redact")
       };
     }
@@ -81,7 +86,8 @@ sealed partial class ConsoleUI {
       Severity=exportSeverityMask, Fields=exportFields, Recent=recent, From=exportFrom, To=exportTo,
       NoteScope=exportNoteScope, IssueSort=exportIssueSort, Minimum=minimum, Summary=exportIssueSummary,
       Annotations=exportAnnotations, Rate=exportRate, Rules=exportRules,
-      Zip=exportZip, Extra=exportExtraSources, Raw=exportRawLogs, Config=exportConfig, SystemInfo=exportSystem, Redact=exportRedact, ArchiveMode=exportArchiveMode };
+      Zip=exportZip, Extra=exportExtraSources, Raw=exportRawLogs, Config=exportConfig, SystemInfo=exportSystem, Redact=exportRedact, ArchiveMode=exportArchiveMode,
+      MmLogs=exportMmLogs, MmCache=exportMmCache, CurrentSave=exportCurrentSave };
   }
   void ApplyExportPreset(ExportPreset p) {
     exportSource=p.Source; exportFormat=p.Format; exportScope=p.Scope; exportSeverityMask=p.Severity;
@@ -92,6 +98,7 @@ sealed partial class ConsoleUI {
     exportAnnotations=p.Annotations; exportRate=p.Rate; exportRules=p.Rules;
     exportIssueSummary=p.Summary; exportExtraSources=p.Extra; exportRawLogs=p.Raw;
     exportConfig=p.Config; exportSystem=p.SystemInfo;
+    exportMmLogs=p.MmLogs; exportMmCache=p.MmCache; exportCurrentSave=p.CurrentSave;
     exportArchiveMode=p.ArchiveMode;
     SetExportArchiveOptions(p.Zip, p.Redact);
     exportRefreshPending=true; exportScroll=Vector2.zero;

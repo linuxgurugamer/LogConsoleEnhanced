@@ -30,6 +30,7 @@ internal sealed class StoredZipWriter : IDisposable {
     internal byte[] Name;
     internal long Offset, Size;
     internal uint Crc;
+    internal bool Directory;
     internal ushort Time, Date;
     internal bool LargeSize { get { return Size >= U32Limit; } }
     internal bool LargeOffset { get { return Offset >= U32Limit; } }
@@ -63,6 +64,14 @@ internal sealed class StoredZipWriter : IDisposable {
   }
 
   internal Stream OpenEntry(string name) {
+    return OpenEntry(name, false);
+  }
+
+  internal void AddDirectory(string name) {
+    using (OpenEntry(name, true)) { }
+  }
+
+  Stream OpenEntry(string name, bool directory) {
     CheckReady();
     if (string.IsNullOrEmpty(name) || name.IndexOf('\\') >= 0 || name.IndexOf(':') >= 0
         || name.IndexOf('\0') >= 0)
@@ -70,6 +79,7 @@ internal sealed class StoredZipWriter : IDisposable {
     foreach (string part in name.Split('/'))
       if (part.Length == 0 || part == "." || part == "..")
         throw new ArgumentException("Invalid ZIP entry path.", "name");
+    if (directory) name += "/";
     byte[] data = Utf8.GetBytes(name);
     if (data.Length > ushort.MaxValue) throw new ArgumentException("ZIP entry name too long.", "name");
     if (!names.Add(name)) throw new ArgumentException("Duplicate ZIP entry.", "name");
@@ -77,7 +87,7 @@ internal sealed class StoredZipWriter : IDisposable {
     var now = DateTime.Now;
     int year = Math.Max(1980, Math.Min(2107, now.Year));
     var entry = new Entry {
-      Name = data, Offset = output.Position,
+      Name = data, Offset = output.Position, Directory = directory,
       Time = (ushort)((now.Hour << 11) | (now.Minute << 5) | (now.Second / 2)),
       Date = (ushort)(((year - 1980) << 9) | (now.Month << 5) | now.Day)
     };
@@ -155,7 +165,7 @@ internal sealed class StoredZipWriter : IDisposable {
         writer.Write((ushort)0); // comment length
         writer.Write((ushort)0); // start disk
         writer.Write((ushort)0); // internal attrs
-        writer.Write(0u); // external attrs
+        writer.Write(entry.Directory ? 0x10u : 0u); // DOS directory attribute
         writer.Write(entry.LargeOffset ? U32Limit : (uint)entry.Offset);
         writer.Write(entry.Name);
         if (extraData != 0) {

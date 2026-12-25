@@ -3,7 +3,7 @@
 Open `LogConsoleEnhanced.sln` in Visual Studio with .NET Framework 4.8.
 Set the `KSPDIR` environment variable to your KSP installation folder.
 The project expects the sibling `KSPDev_Utils` source project and
-ClickThroughBlocker installed in `GameData/000_ClickThroughBlocker`.
+ClickThroughBlocker installed in `GameData/000_ClickThroughBlocker` and ToolbarController installed in `GameData/001_ToolbarControl` (Plugins/ToolbarControl.dll).
 See [source documentation](Source/README.md) for the T4 version generation.
 
 The build produces `Source/bin/Release/LogConsoleEnhanced.dll` in Release

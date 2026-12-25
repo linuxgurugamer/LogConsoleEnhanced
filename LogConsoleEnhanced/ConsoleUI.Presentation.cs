@@ -68,7 +68,8 @@ sealed partial class ConsoleUI {
 
   void UpdateAnywhereWindowDrag() {
     if (anywhereDragWindow == 0) return;
-    if (anywhereDragFocusLost || !isConsoleVisible
+    if (anywhereDragFocusLost || (!isConsoleVisible && anywhereDragWindow != SimpleDiagnosticWindowId)
+        || (anywhereDragWindow == SimpleDiagnosticWindowId && !simpleWindowOpen)
         || (anywhereDragWindow == SettingsWindowId && !settingsWindowOpen)
         || (anywhereDragWindow == SilenceWindowId && !silenceWindowOpen)
         || (anywhereDragWindow == ExportWindowId && !exportWindowOpen)
@@ -85,6 +86,7 @@ sealed partial class ConsoleUI {
       case SilenceWindowId: silenceWindowRect.position = position; break;
       case ExportWindowId: exportWindowRect.position = position; break;
       case ArchiveWindowId: archiveWindowRect.position = position; break;
+      case SimpleDiagnosticWindowId: simpleWindowRect.position = position; break;
     }
     if (!Input.GetMouseButton(anywhereDragButton)) CancelAnywhereWindowDrag();
   }

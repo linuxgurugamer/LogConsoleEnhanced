@@ -19,6 +19,7 @@ sealed partial class ConsoleUI {
   bool exportWindowOpen, exportRefreshPending;
   bool exportZip, exportExtraSources, exportRawLogs, exportConfig, exportSystem;
   bool exportRedact = true;
+  bool exportMmLogs, exportMmCache, exportCurrentSave, exportConfirmRaw;
   bool openExportFolderAfterExport, runningOpenExportFolder;
   static bool IsWindowsExportHost { get { return Environment.OSVersion.Platform == PlatformID.Win32NT; } }
 
@@ -113,7 +114,10 @@ sealed partial class ConsoleUI {
     bool wasZip = exportZip;
     exportZip = zip;
     exportRedact = redact;
-    if (redact) exportRawLogs = exportConfig = false;
+    if (redact) {
+      exportRawLogs = exportConfig = false;
+      exportMmLogs = exportMmCache = exportCurrentSave = false;
+    }
     if (!zip) GuiActionCloseArchiveWindow();
     if (zip && !wasZip) RefreshArchiveChoices();
   }
@@ -146,16 +150,22 @@ sealed partial class ConsoleUI {
       string path = exportTask.GetAwaiter().GetResult();
       exportStatus = "Export completed: " + path;
       try {
-        lastExportPreset = runningExportPreset;
-        if (runningConsoleExportUtc.HasValue) lastConsoleExportUtc = runningConsoleExportUtc;
-        exportRefreshPending = true;
-        SaveExportPresets();
+        if (!runningSimpleDiagnostic) {
+          lastExportPreset = runningExportPreset;
+          if (runningConsoleExportUtc.HasValue) lastConsoleExportUtc = runningConsoleExportUtc;
+          exportRefreshPending = true;
+          SaveExportPresets();
+        }
       }
       catch (Exception ex) { exportStatus += " | Preset save failed: " + ex.Message; }
       OpenCompletedExportFolder(path);
     } catch (OperationCanceledException) { exportStatus = "Export cancelled."; }
     catch (Exception ex) { exportStatus = "Export failed: " + ex.Message; }
-    finally { exportTask = null; exportCancellation.Dispose(); exportCancellation = null; runningExportPreset = null; runningConsoleExportUtc = null; runningOpenExportFolder = false; }
+    finally {
+      if (runningSimpleDiagnostic) { simpleDiagnosticStatus = exportStatus; simpleConfirmation = false; simpleResultPending = !simpleWindowOpen; }
+      runningSimpleDiagnostic = false;
+      exportTask = null; exportCancellation.Dispose(); exportCancellation = null; runningExportPreset = null; runningConsoleExportUtc = null; runningOpenExportFolder = false;
+    }
   }
   Rect exportWindowRect;
   float exportOptionsHeight;
@@ -194,7 +204,11 @@ sealed partial class ConsoleUI {
   void GuiActionOpenExportWindow() {
     GuiActionAcceptQuickFilter();
     GUI.FocusControl(null);
-    if (ExportBusy) { exportWindowOpen = true; return; }
+    if (ExportBusy) {
+      if (runningSimpleDiagnostic) RequestSimpleDiagnostics();
+      else exportWindowOpen = true;
+      return;
+    }
     if (exportWindowOpen) {
       var source = (ExportSource)consoleTab;
       if (exportSource != source) {
@@ -212,6 +226,7 @@ sealed partial class ConsoleUI {
     exportFormat = ExportFormat.Log;
     exportRedact = true;
     exportZip = exportExtraSources = exportRawLogs = exportConfig = exportSystem = false;
+    exportMmLogs = exportMmCache = exportCurrentSave = exportConfirmRaw = false;
     exportScope = ExportScope.Filtered;
     exportSeverityMask = 63;
     exportFields = ExportFields.All;
@@ -252,6 +267,7 @@ sealed partial class ConsoleUI {
   void GuiActionCloseExportWindow() {
     GuiActionCloseArchiveWindow();
     exportWindowOpen = false;
+    exportConfirmRaw = false;
     if (activeResizeWindow == ExportWindowId) CancelWindowResize();
     if (anywhereDragWindow == ExportWindowId) CancelAnywhereWindowDrag();
     exportRefreshPending = false;
@@ -305,7 +321,19 @@ sealed partial class ConsoleUI {
     }
   }
 
+  void GuiActionRequestExport() {
+    if (ExportBusy || exportRefreshPending || exportSnapshot == null) return;
+    if (exportZip && !exportRedact && (exportRawLogs || exportConfig || exportMmLogs
+        || exportMmCache || exportCurrentSave || EffectiveArchiveMode == ArchiveExportMode.Raw)) {
+      GuiActionCloseArchiveWindow();
+      exportConfirmRaw = true;
+      return;
+    }
+    GuiActionWriteExport();
+  }
+
   void GuiActionWriteExport() {
+    exportConfirmRaw = false;
     if (ExportBusy || exportRefreshPending || exportSnapshot == null) return;
     try {
       var options = BuildExportRequest();
@@ -333,6 +361,9 @@ sealed partial class ConsoleUI {
       }
       string root = KSPUtil.ApplicationRootPath;
       bool zip = exportZip, redact = exportRedact, raw = exportRawLogs, config = exportConfig, system = exportSystem;
+      var extras = new DiagnosticExtras(exportMmLogs, exportMmCache, exportCurrentSave,
+          exportCurrentSave ? CurrentSaveFolder() : null);
+      runningSimpleDiagnostic = false;
       runningExportPreset = CaptureExportPreset("");
       runningOpenExportFolder = IsWindowsExportHost && openExportFolderAfterExport;
       runningConsoleExportUtc = exportSource == ExportSource.Console
@@ -354,7 +385,7 @@ sealed partial class ConsoleUI {
         var detached = redact ? reports.Select(r => ExportPrivacy.Apply(r, root, token)).ToList() : reports;
         Action tick = () => Interlocked.Increment(ref exportWritten);
         if (zip) return DiagnosticPackage.Save(directory, root, detached, request, raw, config, system, token, tick, SetExportStage, redact, archives, activeArchives,
-            (copied, total) => { Interlocked.Exchange(ref exportByteTotal, total); Interlocked.Exchange(ref exportBytes, copied); }, includeActiveArchives: true, archiveMode: archiveMode);
+            (copied, total) => { Interlocked.Exchange(ref exportByteTotal, total); Interlocked.Exchange(ref exportBytes, copied); }, includeActiveArchives: true, archiveMode: archiveMode, extras: extras);
         SetExportStage("Writing report");
         return ExportWriter.Save(directory, detached[0], request, token, tick);
       }, token);
@@ -378,7 +409,7 @@ sealed partial class ConsoleUI {
       // Explicit geometry is owned by our screen-space drag and resize tracking.
       // Do not overwrite that position with Unity's cached window return value.
       ClickThruBlocker.GUIWindow(ExportWindowId, exportWindowRect,
-          GUIExportWindow, "Export Data", style);
+          GUIExportWindow, "Advanced Export", style);
     } finally {
       GUI.color = oldColor;
       GUI.backgroundColor = oldBackground;
@@ -393,7 +424,7 @@ sealed partial class ConsoleUI {
     float width = Math.Max(1, exportWindowRect.width - 16);
     float splitterTop = LogPresentation.ExportHeaderHeight + exportOptionsHeight;
     var splitter = new Rect(8, splitterTop, width, LogPresentation.ExportSplitterHeight);
-    if (!ExportBusy) DrawExportSplitter(splitterId, splitter);
+    if (!ExportBusy && !exportConfirmRaw) DrawExportSplitter(splitterId, splitter);
     int dragControl = HandleAnywhereWindowDrag(id, exportWindowRect, explicitLeftTitle: true);
     try {
       var textStyle = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = false };
@@ -405,6 +436,8 @@ sealed partial class ConsoleUI {
             Math.Max(1, exportWindowRect.height - LogPresentation.ExportHeaderHeight
                 - LogPresentation.ExportFooterHeight)), textStyle);
         DrawExportFooter(false);
+      } else if (exportConfirmRaw) {
+        DrawAdvancedRawConfirmation();
       } else {
         bool valid = DrawExportOptions(new Rect(8, LogPresentation.ExportHeaderHeight, width, exportOptionsHeight), textStyle);
         DrawExportPreview(new Rect(8, previewTop, width, previewHeight), textStyle);
@@ -414,6 +447,16 @@ sealed partial class ConsoleUI {
       // Controls have first refusal; the grip already handled resizing above.
       TryStartAnywhereWindowDrag(id, dragControl, exportWindowRect, 0);
     }
+  }
+
+  void DrawAdvancedRawConfirmation() {
+    var style = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = false };
+    GUI.Label(new Rect(12, 30, exportWindowRect.width - 24, Math.Max(1, exportWindowRect.height - 80)),
+        "Selected raw attachments may contain private data. A save is copied as-is from disk, without forcing a save. Review the ZIP before sharing. Continue?", style);
+    float y = exportWindowRect.height - LogPresentation.ExportFooterHeight + 5;
+    if (GUI.Button(new Rect(12, y, 130, 26), "Create raw ZIP")) guiActions.Add(GuiActionWriteExport);
+    if (GUI.Button(new Rect(exportWindowRect.width - 142, y, 120, 26), "Cancel"))
+      guiActions.Add(() => exportConfirmRaw = false);
   }
 
   // Shared resize ownership makes this mutually exclusive with window movement,
@@ -460,7 +503,7 @@ sealed partial class ConsoleUI {
         long copied = Interlocked.Read(ref exportBytes);
         GUILayout.Label(string.Format("Attachment bytes: {0:N0} / {1:N0} ({2:F1}%)", copied, totalBytes, 100.0 * copied / totalBytes));
       }
-      GUILayout.Label("Writing in background. You may close the console; reopen Export Data to check status.", textStyle);
+      GUILayout.Label("Writing in background. You may close the console; reopen Advanced Export or the Diagnostics toolbar to check status.", textStyle);
     } finally { GUILayout.EndArea(); }
   }
 
@@ -575,10 +618,18 @@ sealed partial class ConsoleUI {
           if (GUILayout.Button("Select Archives...")) guiActions.Add(GuiActionOpenArchiveWindow);
           exportExtraSources = GUILayout.Toggle(exportExtraSources, "Include other sources (all retained issues/logs, saved notes)");
           exportSystem = GUILayout.Toggle(exportSystem, "Include system, installed mod inventory and loaded assemblies");
-          if (!exportRedact) {
-          exportRawLogs = GUILayout.Toggle(exportRawLogs, "Include raw KSP / ModuleManager logs (may contain private data)");
-          exportConfig = GUILayout.Toggle(exportConfig, "Include settings and ModuleManager cache (may contain private data)");
-          }
+          bool attachmentEnabled = GUI.enabled;
+          try {
+            GUI.enabled = attachmentEnabled && !exportRedact;
+            exportRawLogs = GUILayout.Toggle(exportRawLogs, "Include raw KSP.log / Player.log");
+            exportMmLogs = GUILayout.Toggle(exportMmLogs, "Include ModuleManager logs");
+            exportMmCache = GUILayout.Toggle(exportMmCache, "Include ModuleManager cache");
+            exportConfig = GUILayout.Toggle(exportConfig, "Include game and mod settings");
+            exportCurrentSave = GUILayout.Toggle(exportCurrentSave, "Include complete current save (on-disk files)");
+          } finally { GUI.enabled = attachmentEnabled; }
+          if (exportRedact) GUILayout.Label("Disable report redaction to select raw attachments.", textStyle);
+          if (exportCurrentSave && string.IsNullOrEmpty(CurrentSaveFolder()))
+            GUILayout.Label("No current save is loaded; the ZIP summary will record this.", textStyle);
           GUILayout.Label("Raw attachments are not filtered or redacted. Review before sharing.", textStyle);
         }
         bool valid = ExportRequest.IsValidFileStem(exportFileStem.Trim());
@@ -647,7 +698,7 @@ sealed partial class ConsoleUI {
       try {
         GUI.enabled = oldEnabled && valid && exportSnapshot != null && !exportRefreshPending
             && exportFields != ExportFields.None && ExportWriter.Supports(exportFormat);
-        if (GUI.Button(center, "Export")) guiActions.Add(GuiActionWriteExport);
+        if (GUI.Button(center, "Export")) guiActions.Add(GuiActionRequestExport);
       } finally { GUI.enabled = oldEnabled; }
     }
     if (GUI.Button(right, "Close")) guiActions.Add(GuiActionCloseExportWindow);

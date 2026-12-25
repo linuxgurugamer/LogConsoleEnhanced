@@ -88,7 +88,7 @@ Python checks validate structure, not C# behavior. The .NET console tests exerci
 - Check pause, severity filtering, Quick Filter editing, settings, cleanup confirmation, window drag and resizing with the toolbar at the top and bottom.
 - Run `python Tests/verify_toolbar_layout.py` for source layout and action wiring checks.
 
-## Verification status for 0.0.2.15
+## Verification status for 0.0.2.16
 
 Structural checks run in the packaging environment. The .NET SDK and KSP runtime are unavailable there; C# regression execution, actual mod compilation and in-game acceptance remain pending. Do not interpret a successful ZIP integrity check as a successful build.
 
@@ -149,3 +149,9 @@ Structural checks run in the packaging environment. The .NET SDK and KSP runtime
 - With ZIP/presets/options expanded and a large preview, check the divider never overlaps either pane, the footer remains visible, and scrollbars, Select Archives... and buttons remain usable. Check small window heights and the absolute minimum.
 - During export, verify the splitter is hidden and Cancel export/Close remain visible. Close and reopen the export window; default split restores for a new session.
 - Run python Tests/verify_export_splitter.py and the desktop geometry regression tests. Actual C# compilation and KSP IMGUI acceptance remain pending.
+
+## 0.0.2.16 acceptance
+- In stock launcher and Blizzy toolbar, verify one recognizable Diagnostics icon registered via ToolbarController across scenes, including when the console is hidden. Cancel the privacy confirmation; verify no ZIP. Confirm Create raw ZIP and verify current writers (including a custom writer directory), Player/KSP/MM/ED logs, cache, settings, system/mod/assemblies and only the loaded save tree, with empty dirs. No automatic sharing.
+- At main menu/no loaded game, verify omission in summary. Check locked/missing files, symlinks, sibling saves, save names with spaces, live logging, per-file progress, cancellation, no temp output and intact originals. Save is on-disk, not an atomic snapshot or forced save.
+- In Advanced Export enable ZIP; raw attachment toggles are visible but disabled with report redaction. Disable redaction and verify independent MM log/cache/current-save selections and explicit confirmation. Apply old/new presets; simple jobs must not change advanced Last used or watermark. Verify a second export cannot start while either job is busy.
+- Run python Tests/verify_simple_diagnostics.py and desktop TestSimpleDiagnostics. In-game ToolbarController, IMGUI and compiled tests remain pending.

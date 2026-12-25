@@ -23,7 +23,7 @@ assert 'name == Path.GetFileName(name)' in attachments
 assert 'current.Contains(Path.GetFullPath(Path.Combine(dir, name)))' in attachments
 assert 'FileAttributes.ReparsePoint' in attachments
 assert 'bool includeActiveArchives = false' in package
-assert 'if (mode != ArchiveExportMode.Exclude && archives != null && archives.Length > 0)' in package
+assert 'if (mode != ArchiveExportMode.Exclude && archives != null && archives.Length > 0' in package
 assert 'FileAccess.Read, FileShare.ReadWrite | FileShare.Delete' in package
 assert 'long total = input.Length, remaining = total;' in package
 assert 'DiskLogCleanup.Clear(KSPUtil.ApplicationRootPath, ActiveLogPaths())' in (src / 'PersistentLogAggregator.cs').read_text()

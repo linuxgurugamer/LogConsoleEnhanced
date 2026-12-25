@@ -339,6 +339,7 @@ sealed partial class ConsoleUI : MonoBehaviour {
   void OnGUI() {
     if (Event.current.type == EventType.Layout) {
       PollExportJob();
+      ProcessSimpleDiagnosticRequests();
       UpdateAnywhereWindowDrag();
     }
     // Init skin styles.
@@ -420,6 +421,7 @@ sealed partial class ConsoleUI : MonoBehaviour {
       if (exportWindowOpen) DrawExportWindow();
       if (archiveWindowOpen && exportWindowOpen && exportZip && !ExportBusy) DrawArchiveWindow();
     }
+    if (simpleWindowOpen) DrawSimpleDiagnosticWindow();
   }
 
   /// <summary>Shows a window that displays the recorded logs.</summary>

@@ -1,5 +1,8 @@
 Changelog
 
+0.0.2.16
+	Simple Diagnostics toolbar export; independent Advanced MM logs/cache and current save options; raw-data confirmation.
+
 0.0.2.15
 	Add a draggable horizontal divider between export options and preview.
 

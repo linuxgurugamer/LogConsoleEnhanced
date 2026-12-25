@@ -1,6 +1,6 @@
 # LogConsoleEnhanced User Manual
 
-**Version 0.0.2.15 | Kerbal Space Program 1 (1.12.x)**
+**Version 0.0.2.16 | Kerbal Space Program 1 (1.12.x)**
 
 An in-game log viewer, exception investigator, diagnostic export tool and notebook for players, mod developers and support teams.
 
@@ -45,7 +45,7 @@ Open **Log Console**, enable **INFO**, select **Raw**, enter `PartSculptor` in *
 
 ## 2. The main window and Log Console
 
-The tabs at the top are **Log Console**, **Exception Detector**, and **Notes2Log**, in that order. **Export Data...** opens a separate export window from any tab. Switching tabs preserves the console's filter and pause state and the note draft.
+The tabs at the top are **Log Console**, **Exception Detector**, and **Notes2Log**, in that order. **Advanced Export...** opens a separate export window from any tab. Switching tabs preserves the console's filter and pause state and the note draft.
 
 ### Position, resize and appearance
 
@@ -174,7 +174,7 @@ Persistent logging normally writes to `Logs/LogConsoleEnhanced/logs/`. Its INFO 
 
 ## 7. Export Data: start and select records
 
-Open **Export Data...** beside the tabs. The source defaults to the active tab. Select the source, scope, severity and fields, choose a format and filename, review the preview, then click **Export**. Use **Refresh preview** after generating new data or changing the console view. The preview contains at most eight samples; its record count describes the complete snapshot.
+Open **Advanced Export...** beside the tabs. The source defaults to the active tab. Select the source, scope, severity and fields, choose a format and filename, review the preview, then click **Export**. Use **Refresh preview** after generating new data or changing the console view. The preview contains at most eight samples; its record count describes the complete snapshot.
 
 ### Log Console scopes
 
@@ -331,10 +331,22 @@ The editor manages known settings, not arbitrary ConfigNode text. Use backups be
 
 Write a Notes2Log marker with reproduction steps. Reproduce the issue, inspect it in Exception Detector, then export the relevant console rows and detector details as a ZIP. Add system/mod inventory if useful. Inspect/redact the package before sharing. Include your KSP and mod versions and expected versus observed behavior.
 
-This manual describes the 0.0.2.15 source and its intended behavior. Compilation and in-game acceptance of that release were not verified in the packaging environment.
+This manual describes the 0.0.2.16 source and its intended behavior. Compilation and in-game acceptance of that release were not verified in the packaging environment.
 
 ### Export Data resizing
 
 Drag the horizontal bar between the upper export options and lower Export preview to redistribute their heights. Drag up to enlarge the preview or down to enlarge the options; the outer window size and fixed footer do not change. Both panes remain scrollable and have a minimum height. Drag the bottom-right `///` grip vertically to resize only the preview, leaving the currently chosen options height fixed. The splitter is hidden while exporting. Refresh preview, centered Export and Close (Cancel export and Close while writing) remain accessible outside the scroll areas. The split resets to the initial layout when a new Export Data session opens.
 
 Include fields uses four aligned columns; all eleven field toggles remain independently selectable.
+
+
+## Simple Diagnostic Export
+
+Install ToolbarController (GameData/001_ToolbarControl) along with ClickThroughBlocker. Click the new Diagnostics clipboard/magnifier toolbar icon in the stock launcher or Blizzy toolbar, as configured in ToolbarController. Confirm **Create raw ZIP** to start. It includes current LogConsoleEnhanced disk writers (not historical files), KSP.log, Player.log, Exception Detector ed.log, ModuleManager log directory and cache, game and LogConsoleEnhanced settings, installed mod inventory, loaded assembly identities, system information, and the complete current on-disk save directory. The ZIP goes to Logs/LogConsoleEnhanced/Exports. No advanced report filters are applied, and no advanced preset or watermark is changed. It uses the existing background job, per-file byte progress and Cancel export. Closing the dialog does not cancel the job; reopen the toolbar to see progress or result.
+
+The save directory is captured from the loaded game on the main thread. No game is force-saved; unsaved changes are not included. Only that save's files and subdirectories (including empty folders) are copied, not sibling saves. Files are copied read-only up to the length at open; files may change during copying, so this is not an atomic backup. Missing/inaccessible files and skipped redirects are reported; a mid-copy read/write error cancels publication. If the game is not loaded, the save is omitted and reported. The ZIP is a raw package: it may contain private information. Review it before sharing; it is never automatically uploaded.
+
+## Advanced Export
+
+Open **Advanced Export...** beside the console tabs for the existing detailed interface. With diagnostic ZIP selected, turn off report redaction to enable the independent raw attachment toggles: KSP.log/Player.log, ModuleManager logs, ModuleManager cache, game/mod settings and complete current save. Raw attachments are blocked when report redaction is enabled. Selected raw attachments require confirmation; other report/ZIP export functionality and archive-specific redaction are unchanged. Old presets migrate their combined raw/config choices to the corresponding MM options; current save is initially off.
+

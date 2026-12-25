@@ -59,6 +59,10 @@
       <HintPath>$(KSPDIR)\GameData\000_ClickThroughBlocker\Plugins\ClickThroughBlocker.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="ToolbarControl">
+      <HintPath>$(KSPDIR)\GameData\001_ToolbarControl\Plugins\ToolbarControl.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="System" />
   </ItemGroup>
   <ItemGroup>
@@ -77,6 +81,8 @@
     <Compile Include="ExportData.cs" />
     <Compile Include="ExportWriter.cs" />
     <Compile Include="DiagnosticPackage.cs" />
+    <Compile Include="DiagnosticExtras.cs" />
+    <Compile Include="ConsoleUI.SimpleDiagnostics.cs" />
     <Compile Include="StoredZipWriter.cs" />
     <Compile Include="SessionSettingsMigration.cs" />
     <Compile Include="ExportAttachments.cs" />
