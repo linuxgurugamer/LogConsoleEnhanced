@@ -93,6 +93,7 @@ sealed partial class ConsoleUI {
   }
 
   void GUISettingsWindow(int id) {
+    HandleAnywhereWindowDrag(id, settingsWindowRect);
     var tab = GUILayout.SelectionGrid(settingsTab, settingsTabs, 3);
     if (tab != settingsTab) {
       guiActions.Add(() => {
@@ -151,7 +152,7 @@ sealed partial class ConsoleUI {
   }
 
   void GUIAppearanceSettings() {
-    settingsDraft.opaque = GUILayout.Toggle(settingsDraft.opaque, "Solid (opaque) console background");
+    settingsDraft.opaque = GUILayout.Toggle(settingsDraft.opaque, "Solid console background");
     settingsDraft.highlightMatches = GUILayout.Toggle(settingsDraft.highlightMatches, "Highlight filter matches");
     GUILayout.Label("Colors: red, green, blue, alpha (each 0–1; decimal point).");
     var labels = new[] { "INFO", "WARNING", "ERROR", "EXCEPTION", "Solid background", "Filter highlight" };
@@ -169,7 +170,21 @@ sealed partial class ConsoleUI {
         }
       }
     }
-    GUILayout.Label("The solid background always uses alpha 1. Log matches are highlighted without interpreting markup.");
+    float[] background;
+    bool validBackground = SettingsValidation.TryColor(settingsDraft.colors[4], out background);
+    using (new GUILayout.HorizontalScope()) {
+      GUILayout.Label("Background alpha", GUILayout.Width(160));
+      using (new GuiEnabledStateScope(validBackground)) {
+        float alpha = validBackground ? background[3] : 1f;
+        float updatedAlpha = GUILayout.HorizontalSlider(alpha, 0f, 1f, GUILayout.ExpandWidth(true));
+        GUILayout.Label(string.Format(CultureInfo.InvariantCulture, "{0:P0}", updatedAlpha), GUILayout.Width(55));
+        if (validBackground && updatedAlpha != alpha) {
+          background[3] = updatedAlpha;
+          settingsDraft.colors[4] = FormatColor(ToColor(background));
+        }
+      }
+    }
+    GUILayout.Label("Alpha controls the custom console and Export Data backgrounds; 100% is opaque. Settings remains opaque. Apply saves the preview.");
   }
 
   void GUIRetentionSettings() {
@@ -190,6 +205,7 @@ sealed partial class ConsoleUI {
     GUILayout.Label("File path, filenames, enable flags and cleanup policy take effect after restarting KSP.");
     settingsDraft.diskEnabled = GUILayout.Toggle(settingsDraft.diskEnabled, "Enable persistent logging");
     settingsDraft.directory = SettingsField("Log directory", settingsDraft.directory);
+    GUILayout.Label("Default archive folder: " + LogPaths.PersistentDirectory);
     settingsDraft.prefix = SettingsField("Filename prefix", settingsDraft.prefix);
     settingsDraft.timestamp = SettingsField("Timestamp format", settingsDraft.timestamp);
     settingsDraft.infoFile = GUILayout.Toggle(settingsDraft.infoFile, "Write INFO file (all severities)");
@@ -289,7 +305,7 @@ sealed partial class ConsoleUI {
       }
     }
     diskLogAggregator.enableLogger = d.diskEnabled;
-    diskLogAggregator.logFilePath = d.directory;
+    diskLogAggregator.logFilePath = LogPaths.UpgradePersistentDirectory(KSPUtil.ApplicationRootPath, d.directory);
     diskLogAggregator.logFilePrefix = d.prefix;
     diskLogAggregator.logTsFormat = d.timestamp;
     diskLogAggregator.writeInfoFile = d.infoFile;

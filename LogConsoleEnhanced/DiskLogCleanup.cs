@@ -1,4 +1,4 @@
-// Restricted cleanup of archived files in the dedicated KSPDev logs directory.
+// Restricted cleanup of archived files in the dedicated LogConsoleEnhanced logs directory.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -19,7 +19,7 @@ static class DiskLogCleanup {
   }
 
   internal static string DirectoryPath(string kspRoot) {
-    return Path.GetFullPath(Path.Combine(kspRoot, "GameData", "KSPDev", "logs"));
+    return LogPaths.Absolute(kspRoot, LogPaths.PersistentDirectory);
   }
 
   internal static bool IsLogFile(string path) {
@@ -36,12 +36,13 @@ static class DiskLogCleanup {
     if (!Directory.Exists(directory)) {
       return result;
     }
-    // Never follow redirects under GameData, or recurse into subdirectories.
+    // Never follow redirects under the game installation, or recurse into subdirectories.
     for (var parent = new DirectoryInfo(directory); parent != null; parent = parent.Parent) {
       if ((parent.Attributes & FileAttributes.ReparsePoint) != 0) {
         throw new IOException("Refusing to clear a redirected log directory: " + parent.FullName);
       }
-      if (string.Equals(parent.Name, "GameData", StringComparison.OrdinalIgnoreCase)) {
+      if (string.Equals(parent.FullName.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+          Path.GetFullPath(kspRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase)) {
         break;
       }
     }

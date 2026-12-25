@@ -18,6 +18,7 @@ sealed partial class ConsoleUI {
     internal string From = "", To = "";
     internal bool Annotations, Rate, Rules;
     internal bool Summary, Zip, Extra, Raw, Config, SystemInfo, Redact = true;
+    internal ArchiveExportMode ArchiveMode = ArchiveExportMode.Raw;
     internal ConfigNode Encode(string tag) {
       var n = new ConfigNode(tag);
       n.AddValue("name", NotesLibrary.Encode(Name ?? ""));
@@ -29,6 +30,7 @@ sealed partial class ConsoleUI {
       n.AddValue("to", NotesLibrary.Encode(To)); n.AddValue("summary", Summary);
       n.AddValue("zip", Zip); n.AddValue("extra", Extra); n.AddValue("raw", Raw);
       n.AddValue("config", Config); n.AddValue("system", SystemInfo); n.AddValue("redact", Redact);
+      n.AddValue("archiveMode", (int)ArchiveMode);
       n.AddValue("annotations", Annotations); n.AddValue("rate", Rate); n.AddValue("rules", Rules);
       return n;
     }
@@ -47,6 +49,9 @@ sealed partial class ConsoleUI {
         From = NotesLibrary.Decode(n.GetValue("from")), To = NotesLibrary.Decode(n.GetValue("to")),
         Annotations = ReadBool(n,"annotations"), Rate = ReadBool(n,"rate"), Rules = ReadBool(n,"rules"),
         Summary = ReadBool(n,"summary"), Zip = ReadBool(n,"zip"), Extra = ReadBool(n,"extra"),
+        // Old presets retain the old behavior (raw only when report privacy is off).
+        ArchiveMode = n.GetValue("archiveMode") == null ? ArchiveExportMode.Raw
+            : (ArchiveExportMode)ReadInt(n,"archiveMode",0,2,0),
         Raw = ReadBool(n,"raw"), Config = ReadBool(n,"config"), SystemInfo = ReadBool(n,"system"), Redact = n.GetValue("redact") == null || ReadBool(n,"redact")
       };
     }
@@ -76,7 +81,7 @@ sealed partial class ConsoleUI {
       Severity=exportSeverityMask, Fields=exportFields, Recent=recent, From=exportFrom, To=exportTo,
       NoteScope=exportNoteScope, IssueSort=exportIssueSort, Minimum=minimum, Summary=exportIssueSummary,
       Annotations=exportAnnotations, Rate=exportRate, Rules=exportRules,
-      Zip=exportZip, Extra=exportExtraSources, Raw=exportRawLogs, Config=exportConfig, SystemInfo=exportSystem, Redact=exportRedact };
+      Zip=exportZip, Extra=exportExtraSources, Raw=exportRawLogs, Config=exportConfig, SystemInfo=exportSystem, Redact=exportRedact, ArchiveMode=exportArchiveMode };
   }
   void ApplyExportPreset(ExportPreset p) {
     exportSource=p.Source; exportFormat=p.Format; exportScope=p.Scope; exportSeverityMask=p.Severity;
@@ -85,8 +90,11 @@ sealed partial class ConsoleUI {
     if (!string.IsNullOrEmpty(p.To)) exportTo=p.To;
     exportNoteScope=p.NoteScope; exportIssueSort=p.IssueSort; exportMinimumCount=p.Minimum.ToString(CultureInfo.InvariantCulture);
     exportAnnotations=p.Annotations; exportRate=p.Rate; exportRules=p.Rules;
-    exportIssueSummary=p.Summary; exportZip=p.Zip; exportExtraSources=p.Extra; exportRawLogs=p.Raw;
-    exportRedact=p.Redact; exportConfig=p.Config; exportSystem=p.SystemInfo; exportRefreshPending=true; exportScroll=Vector2.zero;
+    exportIssueSummary=p.Summary; exportExtraSources=p.Extra; exportRawLogs=p.Raw;
+    exportConfig=p.Config; exportSystem=p.SystemInfo;
+    exportArchiveMode=p.ArchiveMode;
+    SetExportArchiveOptions(p.Zip, p.Redact);
+    exportRefreshPending=true; exportScroll=Vector2.zero;
   }
   void LoadExportPresets() {
     if (exportPresetsLoaded) return;
@@ -101,6 +109,8 @@ sealed partial class ConsoleUI {
           var p=ExportPreset.Decode(node);
           if (!string.IsNullOrWhiteSpace(p.Name) && !builtInExportPresets.Concat(loaded).Any(x=>string.Equals(x.Name,p.Name,StringComparison.OrdinalIgnoreCase))) loaded.Add(p);
         }
+        bool openFolder;
+        openExportFolderAfterExport = bool.TryParse(root.GetValue("openExportFolderAfterExport"), out openFolder) && openFolder;
         DateTime stamp;
         if (DateTime.TryParseExact(root.GetValue("lastConsoleExportUtc"), "o", CultureInfo.InvariantCulture,
             DateTimeStyles.RoundtripKind, out stamp)) lastConsoleExportUtc = stamp.ToUniversalTime();
@@ -114,6 +124,7 @@ sealed partial class ConsoleUI {
   void SaveExportPresets() {
     if (!exportPresetsLoaded) throw new IOException("Preset file was not loaded; refusing to overwrite it.");
     var root=new ConfigNode("EXPORT_PRESETS");
+    root.AddValue("openExportFolderAfterExport", openExportFolderAfterExport);
     if (lastConsoleExportUtc.HasValue) root.AddValue("lastConsoleExportUtc", lastConsoleExportUtc.Value.ToString("o", CultureInfo.InvariantCulture));
     foreach(var p in exportPresets) root.AddNode(p.Encode("PRESET"));
     if(lastExportPreset!=null) root.AddNode(lastExportPreset.Encode("LAST"));

@@ -30,8 +30,10 @@ edit just like clicking away from its text field.
 
 On the Log Console tab, **Clear disk logs...** opens an inline confirmation.
 **Delete archived logs** removes closed, top-level files ending .INFO.txt,
-.WARNING.txt, .ERROR.txt or .log from the exact KSP GameData/KSPDev/logs
+.WARNING.txt, .ERROR.txt or .log from the exact KSP Logs/LogConsoleEnhanced/logs
 directory, irrespective of the configured disk path. Cancel changes nothing.
+The old default in settings is migrated at startup; existing archives in the
+old directory and the separate ExceptionDetector directory are not touched.
 
 Current writer files, nested directories, symlinks and unrelated files are
 preserved. Locked or inaccessible files are reported as failures. No action

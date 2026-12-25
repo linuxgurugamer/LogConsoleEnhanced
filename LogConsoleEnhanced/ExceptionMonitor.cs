@@ -59,7 +59,7 @@ sealed class ExceptionMonitor {
   internal void Start() {
     try {
       Load();
-      logPath = Path.Combine(KSPUtil.ApplicationRootPath, "Logs/ExceptionDetector/ed.log");
+      logPath = LogPaths.Absolute(KSPUtil.ApplicationRootPath, LogPaths.ExceptionLog);
       Directory.CreateDirectory(Path.GetDirectoryName(logPath));
       File.WriteAllText(logPath, DateTime.Now + Environment.NewLine);
     } catch (Exception ex) { Status = ex.Message; }

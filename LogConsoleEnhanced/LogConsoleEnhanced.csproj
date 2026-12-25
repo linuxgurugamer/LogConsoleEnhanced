@@ -72,6 +72,7 @@
     <Compile Include="NotesStorage.cs" />
     <Compile Include="ConsoleUI.Notes.cs" />
     <Compile Include="ConsoleUI.Export.cs" />
+    <Compile Include="ConsoleUI.ExportArchives.cs" />
     <Compile Include="ConsoleUI.ExportPresets.cs" />
     <Compile Include="ExportData.cs" />
     <Compile Include="ExportWriter.cs" />
@@ -84,6 +85,7 @@
     <Compile Include="ExceptionMonitor.cs" />
     <Compile Include="ConsoleUI.Exceptions.cs" />
     <Compile Include="DiskLogCleanup.cs" />
+    <Compile Include="LogPaths.cs" />
     <Compile Include="ConsoleUI.DiskCleanup.cs" />
     <Compile Include="BaseLogAggregator.cs" />
     <Compile Include="CollapseLogAggregator.cs" />

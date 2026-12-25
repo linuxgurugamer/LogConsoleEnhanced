@@ -17,10 +17,13 @@ sealed partial class ConsoleUI {
           diskCleanupStatus = "";
         });
       }
+      if (GUILayout.Button("Settings", MinSizeLayout)) {
+        guiActions.Add(GuiActionOpenSettingsWindow);
+      }
       GUILayout.FlexibleSpace();
     }
     if (confirmDiskCleanup) {
-      GUILayout.Label("Delete archived log files in GameData/KSPDev/logs? Active files are kept.");
+      GUILayout.Label("Delete archived log files in " + LogPaths.PersistentDirectory + "? Active files are kept.");
       using (new GUILayout.HorizontalScope()) {
         if (GUILayout.Button("Delete archived logs", MinSizeLayout)) {
           guiActions.Add(GuiActionClearDiskLogs);

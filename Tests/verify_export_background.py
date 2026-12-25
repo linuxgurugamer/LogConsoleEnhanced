@@ -14,5 +14,5 @@ main = (src/'ConsoleUI.cs').read_text()
 assert 'GetConsoleWindowStyle(forceOpaque: true)' in main
 presentation = (src/'ConsoleUI.Presentation.cs').read_text()
 assert 'if (!solidBackground && !forceOpaque)' in presentation
-assert 'color.a = 1f;' in presentation
+assert 'if (forceOpaque) color.a = 1f;' in presentation
 print('Shared console/export background structural checks passed')

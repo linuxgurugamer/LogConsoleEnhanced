@@ -29,7 +29,7 @@ sealed class PersistentLogAggregator : BaseLogAggregator {
   internal bool enableLogger = true;
   
   [PersistentField("logFilesPath")]
-  internal string logFilePath = "GameData/KSPDev/logs";
+  internal string logFilePath = LogPaths.PersistentDirectory;
   
   /// <summary>Prefix for every log file name.</summary>
   [PersistentField("logFilePrefix")]
@@ -202,28 +202,27 @@ sealed class PersistentLogAggregator : BaseLogAggregator {
   void StartLogFiles() {
     StopLogFiles();  // In case something was opened.
     try {
-      CleanupLogFiles();
+      CleanupLogFiles(LogPaths.Absolute(KSPUtil.ApplicationRootPath, logFilePath));
     } catch (Exception ex) {
       Debug.LogException(ex);
       Debug.LogError("Error happen while cleaning up old logs");
     }
     try {
       if (enableLogger) {
-        if (logFilePath.Length > 0) {
-          Directory.CreateDirectory(logFilePath);
-        }
+        string directory = LogPaths.Absolute(KSPUtil.ApplicationRootPath, logFilePath);
+        Directory.CreateDirectory(directory);
         var tsSuffix = DateTime.Now.ToString(logTsFormat);
         if (writeInfoFile) {
           infoLogWriter = new StreamWriter(Path.Combine(
-              logFilePath, String.Format("{0}.{1}.INFO.txt", logFilePrefix, tsSuffix)));
+              directory, String.Format("{0}.{1}.INFO.txt", logFilePrefix, tsSuffix)));
         }
         if (writeWarningFile) {
           warningLogWriter = new StreamWriter(Path.Combine(
-              logFilePath, String.Format("{0}.{1}.WARNING.txt", logFilePrefix, tsSuffix)));
+              directory, String.Format("{0}.{1}.WARNING.txt", logFilePrefix, tsSuffix)));
         }
         if (writeErrorFile) {
           errorLogWriter = new StreamWriter(Path.Combine(
-              logFilePath, String.Format("{0}.{1}.ERROR.txt", logFilePrefix, tsSuffix)));
+              directory, String.Format("{0}.{1}.ERROR.txt", logFilePrefix, tsSuffix)));
         }
       }
       writeLogsToDisk = infoLogWriter != null || warningLogWriter != null || errorLogWriter != null;
@@ -256,11 +255,11 @@ sealed class PersistentLogAggregator : BaseLogAggregator {
   }
 
   /// <summary>Drops extra log files.</summary>
-  void CleanupLogFiles() {
-    if (totalFiles < 0 && totalSizeMb < 0 && maxAgeHours < 0) {
+  void CleanupLogFiles(string directory) {
+    if (!Directory.Exists(directory) || (totalFiles < 0 && totalSizeMb < 0 && maxAgeHours < 0)) {
       return;
     }
-    var logFiles = Directory.GetFiles(logFilePath, logFilePrefix + ".*")
+    var logFiles = Directory.GetFiles(directory, logFilePrefix + ".*")
         .Select(x => new FileInfo(x))
         .OrderBy(x => x.CreationTimeUtc)
         .ToArray();

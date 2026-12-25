@@ -12,13 +12,89 @@ sealed partial class ConsoleUI {
   const float MinimumConsoleWidth = 650f;
   const float MinimumConsoleHeight = 280f;
   Rect? pendingWindowRect;
-  int activeResizeControl;
+  int activeResizeControl, activeResizeWindow;
   bool resizeReleased;
+  bool resizeIsExportSplitter;
+  float resizeStartOptionsHeight;
   bool resizeFocusLost;
   Vector2 resizeStartMouse;
   Rect resizeStartRect;
   Texture2D solidTexture;
   Color solidTextureColor;
+  Texture2D opaqueSettingsTexture;
+  Color opaqueSettingsTextureColor;
+  int anywhereDragWindow, anywhereDragControl, anywhereDragButton;
+  Vector2 anywhereDragStart;
+  Rect anywhereDragRect;
+  bool anywhereDragFocusLost;
+
+  // Capture before any interactive controls for the middle button and, in
+  // Export Data, the left-button title strip. Other left clicks go to controls first.
+  int HandleAnywhereWindowDrag(int id, Rect rect, bool explicitLeftTitle = false) {
+    int control = GUIUtility.GetControlID(id + 200, FocusType.Passive);
+    var e = Event.current;
+    if (anywhereDragWindow == id && (e.type == EventType.MouseDrag
+        || (e.type == EventType.MouseUp && e.button == anywhereDragButton))) {
+      e.Use();
+    } else if (e.type == EventType.MouseDown) {
+      if (e.button == 2) {
+        TryStartAnywhereWindowDrag(id, control, rect, 2);
+      } else if (explicitLeftTitle && e.button == 0
+          && new Rect(0, 0, rect.width, 24).Contains(e.mousePosition)) {
+        TryStartAnywhereWindowDrag(id, control, rect, 0);
+      }
+    }
+    return control;
+  }
+
+  // Also called after the export controls have had their chance to consume a
+  // left press. Never start from a text editor, button, slider or scrollbar.
+  void TryStartAnywhereWindowDrag(int id, int control, Rect rect, int button) {
+    var e = Event.current;
+    if (e.type != EventType.MouseDown || e.button != button
+        || GUIUtility.hotControl != 0 || activeResizeControl != 0
+        || anywhereDragWindow != 0
+        || !new Rect(0, 0, rect.width, rect.height).Contains(e.mousePosition)) return;
+    anywhereDragWindow = id;
+    anywhereDragControl = control;
+    anywhereDragButton = button;
+    anywhereDragStart = ResizePointer();
+    anywhereDragRect = rect;
+    anywhereDragFocusLost = false;
+    GUIUtility.hotControl = control;
+    GUI.BringWindowToFront(id);
+    e.Use();
+  }
+
+  void UpdateAnywhereWindowDrag() {
+    if (anywhereDragWindow == 0) return;
+    if (anywhereDragFocusLost || !isConsoleVisible
+        || (anywhereDragWindow == SettingsWindowId && !settingsWindowOpen)
+        || (anywhereDragWindow == SilenceWindowId && !silenceWindowOpen)
+        || (anywhereDragWindow == ExportWindowId && !exportWindowOpen)
+        || (anywhereDragWindow == ArchiveWindowId && !archiveWindowOpen)) {
+      CancelAnywhereWindowDrag();
+      return;
+    }
+    var delta = ResizePointer() - anywhereDragStart;
+    var position = new Vector2(anywhereDragRect.x + delta.x, anywhereDragRect.y + delta.y);
+    // Preserve any layout-generated dimensions and allow positions off-screen.
+    switch (anywhereDragWindow) {
+      case WindowId: windowRect.position = position; break;
+      case SettingsWindowId: settingsWindowRect.position = position; break;
+      case SilenceWindowId: silenceWindowRect.position = position; break;
+      case ExportWindowId: exportWindowRect.position = position; break;
+      case ArchiveWindowId: archiveWindowRect.position = position; break;
+    }
+    if (!Input.GetMouseButton(anywhereDragButton)) CancelAnywhereWindowDrag();
+  }
+
+  void CancelAnywhereWindowDrag() {
+    if (anywhereDragControl != 0 && GUIUtility.hotControl == anywhereDragControl)
+      GUIUtility.hotControl = 0;
+    anywhereDragWindow = anywhereDragControl = anywhereDragButton = 0;
+    anywhereDragFocusLost = false;
+  }
   GUIStyle lineStyle;
   GUIStyle matchStyle;
 
@@ -49,20 +125,37 @@ sealed partial class ConsoleUI {
     if (activeResizeControl == 0 || Event.current.type != EventType.Layout) {
       return;
     }
-    if (resizeFocusLost) {
+    if (resizeFocusLost || (activeResizeWindow == ExportWindowId && !exportWindowOpen)
+        || (activeResizeWindow == ArchiveWindowId && !archiveWindowOpen)
+        || (resizeIsExportSplitter && ExportBusy)) {
       CancelWindowResize();
       return;
     }
     var delta = ResizePointer() - resizeStartMouse;
-    windowRect = new Rect(resizeStartRect.x, resizeStartRect.y,
-        LogPresentation.ResizeAxis(resizeStartRect.width, delta.x, MinimumConsoleWidth, Screen.width),
-        LogPresentation.ResizeAxis(resizeStartRect.height, delta.y, MinimumConsoleHeight, Screen.height));
+    if (activeResizeWindow == ExportWindowId && resizeIsExportSplitter) {
+      // Move only the divider; the outer window and footer never move.
+      exportOptionsHeight = LogPresentation.ResizeExportOptionsHeight(
+          resizeStartOptionsHeight, delta.y, resizeStartRect.height);
+    } else if (activeResizeWindow == ExportWindowId) {
+      // Fixed width; all vertical displacement is assigned to the preview.
+      exportWindowRect = new Rect(resizeStartRect.x, resizeStartRect.y, resizeStartRect.width,
+          LogPresentation.ResizeExportHeight(resizeStartRect.height, delta.y, exportOptionsHeight));
+    } else if (activeResizeWindow == ArchiveWindowId) {
+      archiveWindowRect = new Rect(resizeStartRect.x, resizeStartRect.y,
+          LogPresentation.ResizeAxis(resizeStartRect.width, delta.x, MinimumArchiveWidth, Screen.width),
+          LogPresentation.ResizeAxis(resizeStartRect.height, delta.y, MinimumArchiveHeight, Screen.height));
+    } else {
+      windowRect = new Rect(resizeStartRect.x, resizeStartRect.y,
+          LogPresentation.ResizeAxis(resizeStartRect.width, delta.x, MinimumConsoleWidth, Screen.width),
+          LogPresentation.ResizeAxis(resizeStartRect.height, delta.y, MinimumConsoleHeight, Screen.height));
+    }
     if (resizeReleased || !Input.GetMouseButton(0)) {
       CancelWindowResize();
     }
   }
 
   void OnApplicationFocus(bool focused) {
+    if (!focused && anywhereDragWindow != 0) anywhereDragFocusLost = true;
     if (!focused && activeResizeControl != 0) {
       resizeFocusLost = true;
     }
@@ -87,23 +180,32 @@ sealed partial class ConsoleUI {
     if (activeResizeControl != 0 && GUIUtility.hotControl == activeResizeControl) {
       GUIUtility.hotControl = 0;
     }
-    activeResizeControl = 0;
+    activeResizeControl = activeResizeWindow = 0;
+    resizeIsExportSplitter = false;
     resizeReleased = false;
     resizeFocusLost = false;
   }
 
   // Handle the grip before any GUILayout controls or title-bar dragging see the event.
   void DrawResizeHandle(int id) {
-    var handle = new Rect(windowRect.width - ResizeHandleSize - 2,
-        windowRect.height - ResizeHandleSize - 2, ResizeHandleSize, ResizeHandleSize);
+    DrawResizeHandle(id, WindowId, windowRect);
+  }
+
+  void DrawResizeHandle(int id, int owner, Rect bounds) {
+    var handle = new Rect(bounds.width - ResizeHandleSize - 2,
+        bounds.height - ResizeHandleSize - 2, ResizeHandleSize, ResizeHandleSize);
     var e = Event.current;
-    if (e.type == EventType.MouseDown && e.button == 0 && handle.Contains(e.mousePosition)) {
+    if (e.type == EventType.MouseDown && e.button == 0 && handle.Contains(e.mousePosition)
+        && activeResizeControl == 0 && anywhereDragWindow == 0 && GUIUtility.hotControl == 0) {
       activeResizeControl = id;
+      activeResizeWindow = owner;
+      resizeIsExportSplitter = false;
       resizeReleased = false;
       resizeFocusLost = false;
       GUIUtility.hotControl = id;
       resizeStartMouse = ResizePointer();
-      resizeStartRect = windowRect;
+      resizeStartRect = bounds;
+      GUI.BringWindowToFront(owner);
       e.Use();
     } else if (activeResizeControl == id && e.type == EventType.MouseDrag) {
       e.Use();
@@ -137,27 +239,44 @@ sealed partial class ConsoleUI {
       return GUI.skin.window;
     }
     var color = solidBackgroundColor;
-    color.a = 1f;
-    if (solidTexture == null || solidTextureColor != color) {
-      if (solidTexture != null) {
-        UnityEngine.Object.Destroy(solidTexture);
-      }
-      solidTextureColor = color;
-      solidTexture = new Texture2D(1, 1);
-      solidTexture.hideFlags = HideFlags.HideAndDontSave;
-      solidTexture.SetPixel(0, 0, color);
-      solidTexture.Apply();
+    // Preview valid edits while Appearance is open; Apply commits, Cancel discards.
+    float[] preview;
+    if (settingsWindowOpen && settingsTab == 1 && settingsDraft != null
+        && SettingsValidation.TryColor(settingsDraft.colors[4], out preview)) {
+      color = ToColor(preview);
     }
+    if (forceOpaque) color.a = 1f;
+    var background = forceOpaque
+        ? GetBackgroundTexture(ref opaqueSettingsTexture, ref opaqueSettingsTextureColor, color)
+        : GetBackgroundTexture(ref solidTexture, ref solidTextureColor, color);
     var style = new GUIStyle(GUI.skin.window);
     style.border = new RectOffset(0, 0, 0, 0);
     foreach (var state in new[] { style.normal, style.hover, style.active, style.focused,
         style.onNormal, style.onHover, style.onActive, style.onFocused }) {
-      state.background = solidTexture;
+      state.background = background;
     }
     return style;
   }
 
+  static Texture2D GetBackgroundTexture(ref Texture2D texture, ref Color cached, Color color) {
+    if (texture == null) {
+      texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+      texture.hideFlags = HideFlags.HideAndDontSave;
+      cached = new Color(-1f, -1f, -1f, -1f);
+    }
+    if (cached != color) {
+      cached = color;
+      texture.SetPixel(0, 0, color);
+      texture.Apply();
+    }
+    return texture;
+  }
+
   void ReleasePresentationResources() {
+    if (opaqueSettingsTexture != null) {
+      UnityEngine.Object.Destroy(opaqueSettingsTexture);
+      opaqueSettingsTexture = null;
+    }
     if (solidTexture != null) {
       UnityEngine.Object.Destroy(solidTexture);
       solidTexture = null;

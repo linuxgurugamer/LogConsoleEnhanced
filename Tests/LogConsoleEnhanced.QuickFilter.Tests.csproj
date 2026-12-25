@@ -16,6 +16,7 @@
     <Compile Include="../LogConsoleEnhanced/ExportWriter.cs" Link="ExportWriter.cs" />
     <Compile Include="../LogConsoleEnhanced/ExportCapture.cs" Link="ExportCapture.cs" />
     <Compile Include="../LogConsoleEnhanced/DiskLogCleanup.cs" Link="DiskLogCleanup.cs" />
+    <Compile Include="../LogConsoleEnhanced/LogPaths.cs" Link="LogPaths.cs" />
     <Compile Include="../LogConsoleEnhanced/NotesLibrary.cs" Link="NotesLibrary.cs" />
     <Compile Include="../LogConsoleEnhanced/QuickFilter.cs" Link="QuickFilter.cs" />
     <Compile Include="../LogConsoleEnhanced/LogPresentation.cs" Link="LogPresentation.cs" />

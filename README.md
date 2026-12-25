@@ -17,7 +17,12 @@ your old installation. Copy the contents of the former
 `Plugins/PluginData` directory, including your settings, session, notes and
 exception-detector configuration files. Remove the old mod directory and
 any old version metadata after verifying the backup; do not run both DLLs
-at once. Leave the shared KSPDev utilities and `GameData/KSPDev/logs` intact.
+at once. Leave the shared KSPDev utilities and legacy `GameData/KSPDev/logs` intact.
+New persistent logs default to `Logs/LogConsoleEnhanced/logs/` and Exception Detector
+writes `Logs/LogConsoleEnhanced/ExceptionDetector/ed.log`, relative to the game root.
+Existing settings using the old default are upgraded on startup; custom paths
+and historical log files are preserved. Archive cleanup and export selection
+operate on the new default directory.
 For settings.cfg specifically, copy it to GameData/LogConsoleEnhanced/PluginData/settings.cfg.
 As of 0.0.2.1, session.cfg also belongs in that PluginData directory. On startup the mod copies
 the former KSPDev/LogConsoleEnhanced/Plugins/PluginData/session.cfg if the new file does not exist;
@@ -25,7 +30,7 @@ the original remains intact. Notes and detector paths are unchanged. No automati
 
 
 ## Data export
-Open **Export Data...** beside the three tabs. Export LOG, TXT, CSV, TSV, JSON, HTML, Markdown or diagnostic ZIP packages with multi-row and incremental selection, note annotations, assembly metadata, exception statistics/rules, archive picker, installed-mod inventory, platform Player.log discovery, presets, background record/byte progress, cancellation and best-effort privacy controls. See the [Export Data guide](EXPORT_DATA.md).
+Open **Export Data...** beside the three tabs. Export LOG, TXT, CSV, TSV, JSON, HTML, Markdown or diagnostic ZIP packages with multi-row and incremental selection, note annotations, assembly metadata, exception statistics/rules, separate Select Archives window with exclude/raw/redacted modes, streaming archive path redaction and statistics, installed-mod inventory, platform Player.log discovery, presets, background record/byte progress, cancellation and best-effort privacy controls. See the [Export Data guide](EXPORT_DATA.md).
 
 ## Startup compatibility
 Diagnostic ZIPs use a dependency-free STORE writer (no compression assembly is needed at runtime). ZIP files may be larger than earlier versions. If upgrading after a startup crash, rebuild and replace the old DLL; do not copy framework compression DLLs into GameData.

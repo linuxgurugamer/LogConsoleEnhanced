@@ -1,6 +1,6 @@
 # LogConsoleEnhanced User Manual
 
-**Version 0.0.2.3 | Kerbal Space Program 1 (1.12.x)**
+**Version 0.0.2.15 | Kerbal Space Program 1 (1.12.x)**
 
 An in-game log viewer, exception investigator, diagnostic export tool and notebook for players, mod developers and support teams.
 
@@ -49,11 +49,11 @@ The tabs at the top are **Log Console**, **Exception Detector**, and **Notes2Log
 
 ### Position, resize and appearance
 
-- On first opening without saved dimensions, the console is centered at half the screen width and height. Drag any unused area of the window to move it, even partly beyond the screen. The Settings, Manage Silence Rules and Export Data windows also support dragging from unused areas, including during export progress. Interactive controls continue to take priority.
+- On first opening without saved dimensions, the console is centered at half the screen width and height. Drag any unused area of the window to move it, even partly beyond the screen. The Settings, Manage Silence Rules and Export Data windows also support dragging from unused areas, including during export progress. Interactive controls continue to take priority with left mouse. Middle-drag anywhere, including over controls, in any of the four windows. Export Data also supports explicit left-drag on its title and unclaimed areas.
 - Drag the bottom-right `///` grip to resize. Position and dimensions are saved automatically. Use the snap buttons to fit the console to full height, the top third or the bottom third.
 - If the console is off-screen, hold Shift while pressing the configured console hotkey. This resets the window to its centered default size.
 - Log rows do not automatically word-wrap. Use the horizontal scrollbar to inspect long messages. Click a row to expand it and reveal multiline content, stack trace and available source controls.
-- Settings > Appearance enables a solid console background and changes severity or highlight colors. The solid-background toggle and color apply to both the main console and Export Data. The Settings window is always opaque.
+- Settings > Appearance enables a solid console background and changes severity or highlight colors. The solid-background toggle, color and alpha apply to both the main console and Export Data. The Settings window is always opaque.
 
 ### Display modes
 
@@ -65,9 +65,13 @@ The retained history and aggregation behavior depend on the selected mode. A row
 
 ### Severity, pause and navigation
 
-Use INFO, WARNING, ERROR and EXCEPTION toggles to control visible severity levels. Ordinary messages are INFO, which may be disabled by default. PAUSED freezes the visible snapshot while capture continues; unpause to see new records. Latest, Previous and Next navigate the full filtered results. The default maximum rows per page is 500, configurable in Settings. Quick Filter searches all retained records, not just the current page.
+The INFO, WARNING, ERROR and EXCEPTION toggles are on the main toolbar, to the right of PAUSED. If the window is narrow, scroll that toolbar horizontally to reach every control. Use these toggles to control visible severity levels. Ordinary messages are INFO, which may be disabled by default. PAUSED freezes the visible snapshot while capture continues; unpause to see new records. Latest, Previous and Next navigate the full filtered results. The default maximum rows per page is 500, configurable in Settings. Quick Filter searches all retained records, not just the current page.
 
 **Clear logs** clears the selected in-memory aggregator. It is not a filter reset or a disk-file deletion.
+
+The bordered Export preview panel at the bottom contains the export status and scrollable record sample.
+
+On Windows, the Export Data checkbox **Open export folder after export** opens Explorer at the actual output directory after a successful export. It defaults off and is remembered independently of presets. Failed or cancelled exports do not open Explorer.
 
 ## 3. Quick Filter and saved filters
 
@@ -75,8 +79,8 @@ Use INFO, WARNING, ERROR and EXCEPTION toggles to control visible severity level
 
 The Quick Filter performs a case-insensitive substring search across detected source and message. Click the field to edit it, then press Enter or click outside to apply; Escape discards the edit. The visible view is temporarily paused while editing, and the former pause state is restored afterward.
 
-- **Stack trace:** also searches captured textual stack traces.
-- **Assemblies:** also searches real managed stack-frame assembly names when available. Text-only Unity exception traces may lack this metadata; use Stack trace instead.
+- **Stack trace:** hover for a tooltip; also searches captured textual stack traces.
+- **Assemblies:** hover for a tooltip; also searches real managed stack-frame assembly names when available. Text-only Unity exception traces may lack this metadata; use Stack trace instead.
 - **Highlight:** temporarily toggles visual highlighting of matching text, without changing which records match. A matching stack or assembly context may appear on a row even when the message itself does not contain the term.
 
 For example, searching `PartSculptor` can find messages containing that text, a detected PartSculptor source, or its assembly name when the relevant option is enabled. To find ordinary diagnostic messages, enable INFO first.
@@ -109,7 +113,7 @@ Open **Manage Silence Rules** from the Log Console or from Settings > Silence ru
 
 ### Diagnosing over-filtering
 
-The toolbar reports silenced counts by severity; the manager shows silenced versus incoming counts. Reset counters clears the diagnostics, not logs or rules. A warning appears if at least 80% of the most recent sample (up to 500 messages, with a minimum of 100) was silenced, overall or for a severity.
+The toolbar reports silenced counts by severity (INFO green, WARN yellow, ERROR red, EXC matching the Exception toggle); the manager shows silenced versus incoming counts. Reset counters clears the diagnostics, not logs or rules. A warning appears if at least 80% of the most recent sample (up to 500 messages, with a minimum of 100) was silenced, overall or for a severity.
 
 Enable **Bypass silence rules** temporarily to accept newly generated messages without those rules. Resume a manually paused console. Bypass is session-only. Turning it off re-applies configured rules to retained console records. Previously discarded records cannot be recovered by enabling bypass; consult the persistent logs or reproduce the event.
 
@@ -140,7 +144,7 @@ Open **Settings / rules** to edit detection behavior. Changes take effect in the
 - **DoublePass:** identifies loader messages that can be associated with a later warning/error/exception.
 - **SinglePass:** identifies messages eligible for detector disk logging even when Full disk log is off.
 
-Patterns are case-sensitive substrings, one per line. Include INFO enables informational tracking; Hide known loader INFO suppresses certain loader entries; Full disk log controls detector disk logging. The detector writes `Logs/ExceptionDetector/ed.log` and saves configuration in its Plugins/PluginData directory.
+Patterns are case-sensitive substrings, one per line. Include INFO enables informational tracking; Hide known loader INFO suppresses certain loader entries; Full disk log controls detector disk logging. The detector writes `Logs/LogConsoleEnhanced/ExceptionDetector/ed.log` and saves configuration in its Plugins/PluginData directory.
 
 For a support report, export distinct issues with their frequency, stack and optional rolling rate and rule metadata.
 
@@ -164,9 +168,9 @@ Legacy Notes2Log data is read if the merged notes file is absent. Saving writes 
 
 ### Disk logs
 
-Persistent logging normally writes to `GameData/KSPDev/logs/`. Its INFO file includes all severities; WARNING includes warnings and higher levels; ERROR includes errors and exceptions. Disk filename, output selection and cleanup policies are configurable and require a KSP restart to apply.
+Persistent logging normally writes to `Logs/LogConsoleEnhanced/logs/`. Its INFO file includes all severities; WARNING includes warnings and higher levels; ERROR includes errors and exceptions. Disk filename, output selection and cleanup policies are configurable and require a KSP restart to apply. The old default path is upgraded automatically on startup; previous archives remain in place, and custom directories are preserved.
 
-**Clear disk logs...** on Log Console opens a confirmation. **Delete archived logs** removes eligible closed top-level .INFO.txt, .WARNING.txt, .ERROR.txt and .log files from the dedicated KSPDev logs directory. Current writers, redirects, nested folders and unrelated files are preserved. Locked files are reported as failures. It never targets root KSP.log or Player.log. Back up or export archives first if you need them.
+**Clear disk logs...** on Log Console opens a confirmation. The **Settings** button is beside it on the same row, below Quick Filter. **Delete archived logs** removes eligible closed top-level .INFO.txt, .WARNING.txt, .ERROR.txt and .log files from the dedicated LogConsoleEnhanced logs directory. Current writers, redirects, nested folders and unrelated files are preserved. Locked files are reported as failures. It never targets root KSP.log or Player.log. Back up or export archives first if you need them.
 
 ## 7. Export Data: start and select records
 
@@ -220,7 +224,7 @@ Export has its own severity selection (including Assert and Other); notes and me
 
 ## 9. Diagnostic ZIP packages
 
-Select **Create diagnostic ZIP package** to package your selected report in its chosen format. ZIP packages now use STORE (uncompressed) entries with CRC-32 and ZIP64 support, avoiding the runtime compression assembly dependency; the resulting archives may be larger. Optional extras include other sources, system/mod information and, only when privacy redaction is disabled, raw logs or configuration.
+Select **Create diagnostic ZIP package** to package your selected report in its chosen format. ZIP packages now use STORE (uncompressed) entries with CRC-32 and ZIP64 support, avoiding the runtime compression assembly dependency; the resulting archives may be larger. Optional extras include other sources, system/mod information and, only when report privacy redaction is disabled, raw logs or configuration. Redacted archive copies are separately opt-in.
 
 ### What the package can contain
 
@@ -231,18 +235,19 @@ Select **Create diagnostic ZIP package** to package your selected report in its 
 | SystemInformation.txt | OS, runtime, processor count and process architecture. |
 | LoadedAssemblies.txt | Assemblies known to the running process. |
 | InstalledMods.txt | GameData folders, config folders, AVC manifest paths/versions and installed DLL identities. |
-| Attachments/ | Explicit raw logs, configuration and selected closed archives. |
+| Attachments/ | Explicit raw logs, configuration and selected current or closed archives. Redacted archives are in Attachments/Redacted/. |
 
 The extra-source option takes all available retained console rows, tracked issues and saved notes for the additional sources; export severity/field selection still applies. Saved notes added as an extra source exclude drafts. The inventory is based on files, not a package-manager database. Unknown versions and inaccessible metadata are not guessed.
 
 ### Include archived logs
 
-1. Enable diagnostic ZIP and disable **Redact common filesystem paths** only if you intend to share raw files.
-2. In the options scroll area, choose **Refresh archives**.
-3. Mark individual closed files or Select all archives. Clear archive selection removes the marks.
-4. Export, then inspect the Attachments folder and summary. Closed archived files are copied verbatim; they are not parsed into report rows. Some logs may duplicate messages across severity-specific files.
+1. Enable diagnostic ZIP and click **Select Archives...**. In the separate selector, choose **Exclude archives**, **Include raw archives**, or **Include redacted archives**. Raw mode is unavailable while report privacy is enabled. Redacted mode is available regardless of report privacy; it affects archive text only.
+2. In Select Archives, choose **Refresh archives**. The window is draggable, resizable and scrollable.
+3. **Select current archives** is the default, selecting active INFO/WARNING/ERROR files in the dedicated folder. Select all archives includes older files as well; select individual files or Clear archive selection to override. Selection controls are disabled while archives are excluded, but the list and marks remain visible.
+4. Click **Done** to return to Export Data without losing selections. Export, then inspect the Attachments folder and ExportSummary.txt. Raw files appear under `Attachments/Logs/LogConsoleEnhanced/logs/`; redacted copies under `Attachments/Redacted/Logs/LogConsoleEnhanced/logs/`. Current writers are flushed first. Files are read only to the length observed at copy start, with logging continuing. Redacted copies preserve line endings, replace common filesystem paths with [PATH] and record counts of input bytes, lines, changed lines and replacements. No original files are modified.
 
-The archive picker is independent of Include raw KSP / ModuleManager logs. It excludes active writers, redirects and unrelated files. Selections are not restored automatically from presets.
+The picker is independent of Include raw KSP / ModuleManager logs. It excludes redirects and unrelated files. Current writers are marked [current]; if there are none in the dedicated folder, no historical file is selected by default. Presets remember archive handling mode but not individual marks. A raw preference is suppressed while report redaction is on and restored when it is turned off, unless another mode is chosen. Refresh reconciles marks with available files. Redacted archives accept UTF-8 text with optional BOM, no NUL, and lines at most 1,048,576 characters. If redaction fails, the ZIP is not published; no raw fallback. Neither archive mode applies report filters, and filenames or other metadata may still disclose information. Logs may duplicate messages across severity files.
+
 
 ### Player.log discovery
 
@@ -266,7 +271,7 @@ Select a preset and click Apply. Save new stores the current options with a uniq
 
 **Redact common filesystem paths (best effort)** is enabled by default. It replaces known KSP/home paths and common absolute paths in report text. It may remove surrounding text and cannot guarantee anonymity; preview text is hidden while redaction is on.
 
-Raw logs, configuration and archived files are excluded while redaction is enabled. Raw attachments are not filtered or redacted. System and mod metadata may identify your setup; review all output yourself. Check for usernames, private paths, server details, personal notes and secrets before attaching files to a public support thread.
+Raw logs, configuration and raw archived files are excluded while report redaction is enabled. Explicitly selected redacted archives can still be included. Raw attachments are not filtered or redacted. System and mod metadata may identify your setup; review all output yourself. Check for usernames, private paths, server details, personal notes and secrets before attaching files to a public support thread.
 
 ### Progress and cancellation
 
@@ -289,7 +294,7 @@ Click **Settings** on the Log Console toolbar. All pages edit a draft. **Apply**
 
 ### Values and defaults
 
-- Colors are comma-separated RGBA decimal values in the range 0 to 1, for example `0.15,0.15,0.15,1`. Solid background alpha is forced to 1.
+- Colors are comma-separated RGBA decimal values in the range 0 to 1, for example `0.15,0.15,0.15,1`. Solid background is enabled by default; saved preferences override the default. The default color is RGB 0.3, with alpha 100%. Adjust Background alpha on Appearance; changes preview while Appearance is open and Apply persists them. The Settings window remains fully opaque.
 - Raw, Collapsed and Smart modes normally default to 10,000 records **per severity**. Buffer sizes must be at least 1. Lowering a retention limit evicts extra retained records immediately; paused snapshots remain unchanged until resumed.
 - Maximum displayed rows defaults to 500, valid range 1 to 100,000. It controls page size, not capture or retained history. Applying resets the page to the latest.
 - Disk cleanup limits use -1 or 0 to disable an individual limit. Age is in hours and accepts fractional values. Disk buffer and inherited max-record fields are not disk-file cleanup limits.
@@ -308,7 +313,7 @@ The editor manages known settings, not arbitrary ConfigNode text. Use backups be
 | Filter matches but is not highlighted | Enable the toolbar Highlight toggle or its saved Appearance default. |
 | Settings or notes not retained | Check status, write permissions, correct paths and duplicate/legacy installs. |
 | Export is empty | Refresh preview; check source, scope, independent export severity and retained snapshot. |
-| No archive choices | Enable ZIP, turn off redaction and Refresh archives; active logs are excluded. |
+| No archive choices | Enable ZIP, open Select Archives... and click Refresh archives; current logs are listed when located in the dedicated folder. Choose an inclusion mode to edit marks; raw mode is disabled when report privacy is enabled. |
 | Installation warning | Keep one DLL in the location expected by the install checker; verify dependencies. |
 
 ### Paths relative to the KSP installation
@@ -318,12 +323,18 @@ The editor manages known settings, not arbitrary ConfigNode text. Use backups be
 - Export presets and watermark: `GameData/LogConsoleEnhanced/PluginData/export-presets.cfg`
 - Saved notes and detector rules: `GameData/KSPDev/LogConsoleEnhanced/Plugins/PluginData/` (notes2log.cfg, exceptiondetector.cfg).
 - Session settings: GameData/LogConsoleEnhanced/PluginData/session.cfg (migrates from the former Plugins/PluginData location if absent).
-- Default disk archive directory: `GameData/KSPDev/logs/`
-- Detector disk output: `Logs/ExceptionDetector/ed.log`
+- Default disk archive directory: `Logs/LogConsoleEnhanced/logs/`
+- Detector disk output: `Logs/LogConsoleEnhanced/ExceptionDetector/ed.log`
 - Export destination: `Logs/LogConsoleEnhanced/Exports/`
 
 ### Recommended bug-report workflow
 
 Write a Notes2Log marker with reproduction steps. Reproduce the issue, inspect it in Exception Detector, then export the relevant console rows and detector details as a ZIP. Add system/mod inventory if useful. Inspect/redact the package before sharing. Include your KSP and mod versions and expected versus observed behavior.
 
-This manual describes the 0.0.2.3 source and its intended behavior. Compilation and in-game acceptance of that release were not verified in the packaging environment.
+This manual describes the 0.0.2.15 source and its intended behavior. Compilation and in-game acceptance of that release were not verified in the packaging environment.
+
+### Export Data resizing
+
+Drag the horizontal bar between the upper export options and lower Export preview to redistribute their heights. Drag up to enlarge the preview or down to enlarge the options; the outer window size and fixed footer do not change. Both panes remain scrollable and have a minimum height. Drag the bottom-right `///` grip vertically to resize only the preview, leaving the currently chosen options height fixed. The splitter is hidden while exporting. Refresh preview, centered Export and Close (Cancel export and Close while writing) remain accessible outside the scroll areas. The split resets to the initial layout when a new Export Data session opens.
+
+Include fields uses four aligned columns; all eleven field toggles remain independently selectable.

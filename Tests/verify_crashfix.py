@@ -16,7 +16,7 @@ package = (src/'DiagnosticPackage.cs').read_text()
 assert 'new StoredZipWriter(stream, token)' in package
 assert 'zip.Complete();' in package and package.index('zip.Complete();') < package.index('File.Move(temp, path)')
 assert 'if (rawLogs && !redacted)' in package and 'if (config && !redacted)' in package
-assert 'if (!redacted && archives' in package and 'bytes(total - remaining, total)' in package
+assert 'if (mode != ArchiveExportMode.Exclude && archives' in package and 'bytes(total - remaining, total)' in package
 ui = (src/'ConsoleUI.cs').read_text()
 assert '[PersistentFieldsFileAttribute(SessionSettingsMigration.SessionPath' in ui
 assert ui.index('SessionSettingsMigration.Migrate(') < ui.index('typeof(ConsoleUI), this, group: StdPersistentGroups.SessionGroup')

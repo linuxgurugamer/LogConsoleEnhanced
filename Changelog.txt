@@ -1,5 +1,41 @@
 Changelog
 
+0.0.2.15
+	Add a draggable horizontal divider between export options and preview.
+
+0.0.2.14
+	Move archive options and file list into a separate resizable Select Archives window.
+
+0.0.2.13
+	Add three archive modes and stream redacted archive copies with progress, cancellation and redaction statistics.
+
+0.0.2.12
+	Keep archive list visible and preserve selections under redaction; raw archives remain excluded.
+
+0.0.2.11
+	Select current archives by default for unredacted ZIP exports.
+
+0.0.2.10
+	Align export field toggles in four columns.
+
+0.0.2.9
+	Resize Export Data preview vertically and anchor action buttons.
+
+0.0.2.8
+	Fix export window drag, frame preview list, default background RGB 0.3.
+
+0.0.2.7
+	Lighter background, background alpha, middle-button anywhere drag, centered Export and optional Explorer opening.
+
+0.0.2.6
+	Default to solid background; rearrange controls, add tooltips and color silenced counts.
+
+0.0.2.5
+	Move severity toggles to the PAUSED row and Settings next to Clear disk logs.
+
+0.0.2.4
+	Move persistent and Exception Detector logs under Logs/LogConsoleEnhanced.
+
 0.0.2.3
 	Apply the console background setting to Export Data.
 

@@ -169,3 +169,26 @@ The console regression project now uses the rebased LogConsoleEnhanced
 source directory. It includes the shared export models and capture adapters.
 See [Export Data](../LogConsoleEnhanced/EXPORT_DATA.md) for automated and
 in-game test instructions. The export framework now includes all seven writers, diagnostic packages and privacy controls. See [the final regression checklist](EXPORT_REGRESSION.md).
+
+## Archived log export privacy (0.0.2.13)
+
+The desktop regression project also runs TestArchiveRedaction: mode policy and
+raw privacy gating, UTF-8 and line-ending preservation, path and character
+boundaries across 64 KiB reads, byte limits, active/closed files, ZIP contents,
+statistics, exact raw bytes, untouched originals, invalid encoding and
+cancellation cleanup. The structural checks run without .NET:
+
+```sh
+python Tests/verify_archive_redaction_visibility.py
+```
+
+See EXPORT_REGRESSION.md for the in-game archive mode, presets and progress
+checklist.
+
+## Archive selector window (0.0.2.14)
+
+Run `python Tests/verify_archive_window.py` to verify the separate UI, lifecycle, drag/resize, footer and project wiring. The in-game checklist is in EXPORT_REGRESSION.md.
+
+## Export pane splitter (0.0.2.15)
+
+Run `python Tests/verify_export_splitter.py` for the source-level splitter geometry, input ownership and lifecycle checks. The desktop regression project also covers geometry bounds and non-cumulative displacement; see EXPORT_REGRESSION.md for in-game acceptance.

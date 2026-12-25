@@ -43,9 +43,21 @@ sealed partial class ConsoleUI {
       }
       GUILayout.FlexibleSpace();
     }
-    GUILayout.Label(string.Format("Silenced: INFO {0:N0} | WARN {1:N0} | ERROR {2:N0} | EXC {3:N0}",
-        silenceStats.silenced[0], silenceStats.silenced[1],
-        silenceStats.silenced[2], silenceStats.silenced[3]));
+    using (new GUILayout.HorizontalScope()) {
+      GUILayout.Label("Silenced:", MinSizeLayout);
+      using (new GuiColorScope(contentColor: Color.green))
+        GUILayout.Label(string.Format("INFO {0:N0}", silenceStats.silenced[0]), MinSizeLayout);
+      GUILayout.Label("|", MinSizeLayout);
+      using (new GuiColorScope(contentColor: Color.yellow))
+        GUILayout.Label(string.Format("WARN {0:N0}", silenceStats.silenced[1]), MinSizeLayout);
+      GUILayout.Label("|", MinSizeLayout);
+      using (new GuiColorScope(contentColor: Color.red))
+        GUILayout.Label(string.Format("ERROR {0:N0}", silenceStats.silenced[2]), MinSizeLayout);
+      GUILayout.Label("|", MinSizeLayout);
+      using (new GuiColorScope(contentColor: exceptionLogColor))
+        GUILayout.Label(string.Format("EXC {0:N0}", silenceStats.silenced[3]), MinSizeLayout);
+      GUILayout.FlexibleSpace();
+    }
     if (LogFilter.bypassSilenceRules) {
       using (new GuiColorScope(contentColor: warningLogColor)) {
         GUILayout.Label("Bypass ON: new messages ignore silence rules. Previously discarded"
@@ -73,6 +85,7 @@ sealed partial class ConsoleUI {
   }
 
   void GUISilenceRulesWindow(int windowId) {
+    HandleAnywhereWindowDrag(windowId, silenceWindowRect);
     using (new GUILayout.HorizontalScope()) {
       GUILayout.Label(string.Format("Session: {0:N0} incoming / {1:N0} silenced",
           silenceStats.received.Sum(), silenceStats.silenced.Sum()));

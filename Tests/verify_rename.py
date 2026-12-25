@@ -25,7 +25,8 @@ for path in [* (root / name).rglob("*"), * (root / "Tests").rglob("*"),
         ".cs", ".tt", ".sln", ".csproj", ".cfg", ".md", ".json", ".txt",
         ".bat", ".cmd", ".py", ".version"
     }:
-        assert legacy_assembly not in path.read_text(encoding="utf-8-sig"), path
+        # Scan ASCII assembly names without decoding user-supplied Windows-encoded licenses.
+        assert legacy_assembly.encode("ascii") not in path.read_bytes(), path
 
 msbuild = {"m": "http://schemas.microsoft.com/developer/msbuild/2003"}
 xml = ET.parse(project)

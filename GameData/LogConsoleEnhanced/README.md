@@ -17,7 +17,12 @@ your old installation. Copy the contents of the former
 `Plugins/PluginData` directory, including your settings, session, notes and
 exception-detector configuration files. Remove the old mod directory and
 any old version metadata after verifying the backup; do not run both DLLs
-at once. Leave the shared KSPDev utilities and `GameData/KSPDev/logs` intact.
+at once. Leave the shared KSPDev utilities and legacy `GameData/KSPDev/logs` intact.
+New persistent logs default to `Logs/LogConsoleEnhanced/logs/` and Exception Detector
+writes `Logs/LogConsoleEnhanced/ExceptionDetector/ed.log`, relative to the game root.
+Existing settings using the old default are upgraded on startup; custom paths
+and historical log files are preserved. Archive cleanup and export selection
+operate on the new default directory.
 For settings.cfg specifically, copy it to GameData/LogConsoleEnhanced/PluginData/settings.cfg. Other configuration paths are unchanged.
 No automatic deletion or migration is performed.
 

@@ -1,3 +1,45 @@
+# 0.0.2.15
+* Add a horizontal draggable splitter between Export Data options and preview. Reallocate height without moving the window or footer; clamp both panes to their minimum heights and retain the preview-only corner resize.
+
+# 0.0.2.14
+* Move archive handling modes, refresh, selection buttons and file list into a separate Select Archives window, opened from a single button in Export Data. The selector is scrollable, draggable and resizable, with a fixed Done footer; preserves marks and closes with the parent, ZIP disable or export start.
+
+# 0.0.2.13
+* Add Exclude archives, Include raw archives and Include redacted archives modes, remembered in presets. Raw archives remain unavailable with report privacy enabled; marks are preserved when excluded.
+* Stream selected current and historical UTF-8 log files through the shared path redactor into separate redacted ZIP entries; preserve originals, line endings, bounded read, progress and cancellation. Report replacement statistics; abort on redaction failure without raw fallback.
+
+# 0.0.2.12
+* Keep archived disk logs visible for diagnostic ZIPs while redaction is enabled. Disable selection controls, preserve selected files and selection mode, and explain that raw archives are excluded. Refresh remains available. Export privacy checks are unchanged.
+
+# 0.0.2.11
+* Add Select current archives and default to the running INFO/WARNING/ERROR files in the dedicated log folder for unredacted diagnostic ZIPs. Current files are read-only bounded copies; redaction and cleanup protections are unchanged.
+
+# 0.0.2.10
+* Arrange Export Data Include fields toggles in four aligned, equal-width columns, preserving all field choices.
+
+# 0.0.2.9
+* Reserve a non-scrolling footer in Export Data for Refresh preview, Export and Close (Cancel export and Close during progress).
+* Add a /// vertical resize grip. Keep the configuration pane fixed and scrollable; only the bordered preview gets the extra or reduced height.
+
+# 0.0.2.8
+* Fix Export Data dragging with explicit screen-space pointer tracking and preserve its position independently of Unity’s returned window rectangle.
+* Frame the bottom list with an Export preview heading. Change the default background RGB to 0.3, 0.3, 0.3 (100% alpha).
+
+# 0.0.2.7
+* Lighten the default custom background to RGB 0.16, add a persistent 0–100% alpha slider and Appearance preview; keep Settings opaque.
+* Preserve left-button whole-window dragging and add middle-button dragging over controls in all four windows.
+* Center Export and add an opt-in Windows-only Explorer launch after successful export, remembered independently of presets.
+
+# 0.0.2.6
+* Enable solid backgrounds by default; move disk cleanup and Settings below Quick Filter. Add Stack trace and Assemblies tooltips and color silenced counts green, yellow, red and the configured exception color.
+
+# 0.0.2.5
+* Place INFO, WARNING, ERROR and EXCEPTION toggles to the right of PAUSED on the main toolbar; allow horizontal scrolling at narrow widths. Move Settings next to Clear disk logs.
+
+# 0.0.2.4
+* Move persistent log output to Logs/LogConsoleEnhanced/logs and Exception Detector output to Logs/LogConsoleEnhanced/ExceptionDetector/ed.log.
+* Update settings, archive cleanup and diagnostic ZIP archive selection; migrate only the old default path and leave previous files and custom directories intact.
+
 # 0.0.2.3
 * Apply the existing solid-background toggle and background color to Export Data, including export progress. Keep Settings always opaque.
 

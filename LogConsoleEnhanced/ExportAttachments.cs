@@ -9,15 +9,27 @@ using System.Reflection;
 
 namespace KSPDev.LogConsoleEnhanced {
 static class ExportAttachments {
-  internal static string[] Archives(string root, IEnumerable<string> active) {
+  internal static string[] Archives(string root, IEnumerable<string> active, bool includeActive = false) {
     var dir = DiskLogCleanup.DirectoryPath(root);
     if (!Directory.Exists(dir)) return new string[0];
     for (var p = new DirectoryInfo(dir); p != null; p = p.Parent)
       if ((p.Attributes & FileAttributes.ReparsePoint) != 0) throw new IOException("Redirected log directory.");
     var excluded = new HashSet<string>(active.Select(Path.GetFullPath), StringComparer.OrdinalIgnoreCase);
     return Directory.GetFiles(dir).Where(p => DiskLogCleanup.IsLogFile(p)
-        && !excluded.Contains(Path.GetFullPath(p)) && (File.GetAttributes(p) & FileAttributes.ReparsePoint) == 0)
+        && (includeActive || !excluded.Contains(Path.GetFullPath(p))) && (File.GetAttributes(p) & FileAttributes.ReparsePoint) == 0)
         .Select(Path.GetFileName).OrderByDescending(n => n, StringComparer.OrdinalIgnoreCase).ToArray();
+  }
+
+  // Only verified, top-level archive names that actually identify current
+  // writers. Do not substitute historical or custom-directory files.
+  internal static string[] CurrentArchives(string root, IEnumerable<string> active,
+      IEnumerable<string> available) {
+    var dir = DiskLogCleanup.DirectoryPath(root);
+    var comparer = Environment.OSVersion.Platform == PlatformID.Win32NT
+        ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+    var current = new HashSet<string>(active.Select(Path.GetFullPath), comparer);
+    return available.Where(name => !string.IsNullOrEmpty(name) && name == Path.GetFileName(name)
+        && DiskLogCleanup.IsLogFile(name) && current.Contains(Path.GetFullPath(Path.Combine(dir, name)))).ToArray();
   }
 
   internal static string FindPlayerLog(string root, string home, string local, string xdg, PlatformID os) {

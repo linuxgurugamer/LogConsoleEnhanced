@@ -377,6 +377,50 @@ static class Program {
     Check(LogPresentation.ResizeAxis(900, 150, 650, 1920) == 1050
           && LogPresentation.ResizeAxis(900, 160, 650, 1920) == 1060,
           "resize uses total displacement from the press, not cumulative frame deltas");
+    float options = LogPresentation.ExportInitialOptionsHeight(720f);
+    float minExport = LogPresentation.ExportMinimumHeight(options);
+    float resized = LogPresentation.ResizeExportHeight(720f, 150f, options);
+    Check(options == 405f && resized == 870f
+        && LogPresentation.ExportPreviewHeight(resized, options)
+          == LogPresentation.ExportPreviewHeight(720f, options) + 150f,
+        "export resize assigns all height changes to the preview");
+    Check(LogPresentation.ResizeExportHeight(720f, -900f, options) == minExport
+        && LogPresentation.ExportPreviewHeight(minExport, options) == LogPresentation.ExportMinPreviewHeight,
+        "export minimum preserves preview, options and footer");
+    float smallHeight = 360f;
+    float smallOptions = LogPresentation.ExportInitialOptionsHeight(smallHeight);
+    Check(LogPresentation.ExportMinimumHeight(smallOptions) <= smallHeight
+        && LogPresentation.ExportPreviewHeight(smallHeight, smallOptions) >= LogPresentation.ExportMinPreviewHeight,
+        "small initial export window reserves footer and preview");
+
+    // Moving the divider redistributes the same total height, while a corner
+    // resize still changes only the preview at the newly chosen split.
+    float movedDown = LogPresentation.ResizeExportOptionsHeight(options, 75f, 720f);
+    float movedUp = LogPresentation.ResizeExportOptionsHeight(options, -100f, 720f);
+    Check(movedDown == options + 75f && movedUp == options - 100f
+        && LogPresentation.ExportPreviewHeight(720f, movedDown) == LogPresentation.ExportPreviewHeight(720f, options) - 75f
+        && LogPresentation.ExportPreviewHeight(720f, movedUp) == LogPresentation.ExportPreviewHeight(720f, options) + 100f,
+        "splitter redistributes pane heights without changing window height");
+    float topLimit = LogPresentation.ResizeExportOptionsHeight(options, -10000f, 720f);
+    float bottomLimit = LogPresentation.ResizeExportOptionsHeight(options, 10000f, 720f);
+    Check(topLimit == LogPresentation.ExportMinOptionsHeight
+        && LogPresentation.ExportPreviewHeight(720f, bottomLimit) == LogPresentation.ExportMinPreviewHeight
+        && LogPresentation.ExportMinimumHeight(bottomLimit) == 720f,
+        "splitter clamps both panes to minimum heights");
+    Check(LogPresentation.ResizeExportOptionsHeight(options, 10f, 720f) == options + 10f
+        && LogPresentation.ResizeExportOptionsHeight(options, 20f, 720f) == options + 20f,
+        "splitter uses non-cumulative screen-space displacement");
+    float minimumHeight = LogPresentation.ExportMinimumHeight(LogPresentation.ExportMinOptionsHeight);
+    Check(LogPresentation.ResizeExportOptionsHeight(LogPresentation.ExportMinOptionsHeight, 100f, minimumHeight)
+          == LogPresentation.ExportMinOptionsHeight
+        && LogPresentation.ResizeExportOptionsHeight(LogPresentation.ExportMinOptionsHeight, -100f, minimumHeight)
+          == LogPresentation.ExportMinOptionsHeight,
+        "splitter does not move when the window is at its absolute minimum");
+    float afterSplitResize = LogPresentation.ResizeExportHeight(720f, -1000f, movedUp);
+    Check(LogPresentation.ExportPreviewHeight(afterSplitResize, movedUp) == LogPresentation.ExportMinPreviewHeight
+        && LogPresentation.ExportMinimumHeight(movedUp) == afterSplitResize,
+        "corner resize honors the new splitter position and footer");
+
   }
 
   static void TestNotesLibrary() {
@@ -401,6 +445,22 @@ static class Program {
     var root = Path.Combine(Path.GetTempPath(), "LogConsoleEnhanced-cleanup-" + Guid.NewGuid().ToString("N"));
     try {
       var directory = DiskLogCleanup.DirectoryPath(root);
+      Check(directory == Path.GetFullPath(Path.Combine(root, "Logs/LogConsoleEnhanced/logs")),
+            "archive cleanup uses the new game-root log directory");
+      Check(LogPaths.UpgradePersistentDirectory(root, "GameData/KSPDev/logs") == LogPaths.PersistentDirectory
+            && LogPaths.UpgradePersistentDirectory(root, @"GameData\KSPDev\logs\") == LogPaths.PersistentDirectory
+            && LogPaths.UpgradePersistentDirectory(root, Path.Combine(root, "GameData/KSPDev/logs")) == LogPaths.PersistentDirectory
+            && LogPaths.UpgradePersistentDirectory(root, "") == LogPaths.PersistentDirectory,
+            "legacy relative, absolute and blank paths migrate");
+      Check(LogPaths.UpgradePersistentDirectory(root, "Custom/logs") == "Custom/logs"
+            && LogPaths.Absolute(root, LogPaths.ExceptionLog) == Path.GetFullPath(Path.Combine(root, "Logs/LogConsoleEnhanced/ExceptionDetector/ed.log")),
+            "custom paths are preserved and detector has its own folder");
+      var legacy = Path.Combine(root, "GameData/KSPDev/logs/keep.log");
+      var detector = LogPaths.Absolute(root, LogPaths.ExceptionLog);
+      Directory.CreateDirectory(Path.GetDirectoryName(legacy));
+      Directory.CreateDirectory(Path.GetDirectoryName(detector));
+      File.WriteAllText(legacy, "legacy");
+      File.WriteAllText(detector, "exception");
       Directory.CreateDirectory(directory);
       var active = Path.Combine(directory, "KSPDev-LOG.today.INFO.txt");
       var old = Path.Combine(directory, "KSPDev-LOG.old.WARNING.txt");
@@ -416,7 +476,7 @@ static class Program {
       Check(result.Deleted == 1 && result.Active == 1 && result.Other == 2 && result.Failed == 0,
             "disk cleanup reports deleted, active and unrelated entries");
       Check(!File.Exists(old) && File.Exists(active) && File.Exists(other)
-            && File.Exists(outside) && File.Exists(nestedLog), "cleanup stays in target directory and protects active logs");
+            && File.Exists(outside) && File.Exists(nestedLog) && File.Exists(legacy) && File.Exists(detector), "cleanup stays in target directory and protects active logs");
       Check(DiskLogCleanup.Clear(root, new[] { active }).Deleted == 0, "repeated cleanup is safe");
     } finally {
       if (Directory.Exists(root)) {
@@ -444,7 +504,7 @@ static class Program {
           && !SettingsValidation.TryColor("0,NaN,0,1", out color), "RGBA validation");
     Check(SettingsValidation.ParseRules(" A.B \r\n\nA.B\nC.").SequenceEqual(new[] { "A.B", "C." }),
           "override lines trimmed and deduplicated");
-    Check(SettingsValidation.ValidateDiskNames("GameData/KSPDev/logs", "KSPDev-LOG",
+    Check(SettingsValidation.ValidateDiskNames(LogPaths.PersistentDirectory, "KSPDev-LOG",
           "yyMMdd\\THHmmss") == "", "existing valid disk defaults accepted");
     Check(SettingsValidation.ValidateDiskNames("logs", "../bad", "yyMMdd").Length > 0,
           "unsafe file prefix rejected");
@@ -720,7 +780,21 @@ static class Program {
       string closed = Path.Combine(archiveDir, "closed.INFO.txt"), active = Path.Combine(archiveDir, "active.INFO.txt");
       File.WriteAllBytes(closed, new byte[150000]); File.WriteAllText(active, "active");
       File.WriteAllText(Path.Combine(archiveDir, "other.cfg"), "other");
+      var detectorLog = LogPaths.Absolute(root, LogPaths.ExceptionLog);
+      Directory.CreateDirectory(Path.GetDirectoryName(detectorLog));
+      File.WriteAllText(detectorLog, "exception");
+      var legacyLog = Path.Combine(root, "GameData/KSPDev/logs/legacy.INFO.txt");
+      Directory.CreateDirectory(Path.GetDirectoryName(legacyLog));
+      File.WriteAllText(legacyLog, "legacy");
       Check(ExportAttachments.Archives(root, new[] { active }).SequenceEqual(new[] { "closed.INFO.txt" }), "archive listing excludes active and nonlogs");
+      var choices = ExportAttachments.Archives(root, new[] { active }, includeActive: true);
+      Check(choices.SequenceEqual(new[] { "closed.INFO.txt", "active.INFO.txt" }),
+        "export-only listing includes current and closed logs");
+      Check(ExportAttachments.CurrentArchives(root, new[] { active, legacyLog, detectorLog }, choices)
+          .SequenceEqual(new[] { "active.INFO.txt" })
+          && ExportAttachments.CurrentArchives(root, new string[0], choices).Length == 0,
+        "default current archives use actual writers; no historical fallback or outside paths");
+
       string mod = Path.Combine(root, "GameData", "ContentOnly");
       Directory.CreateDirectory(mod);
       File.WriteAllText(Path.Combine(mod, "Mod.version"), "{\"VERSION\":{\"MAJOR\":1,\"MINOR\":2,\"PATCH\":3,\"BUILD\":4}}");
@@ -740,14 +814,32 @@ static class Program {
       long copied = 0, total = 0; int chunks = 0;
       var package = DiagnosticPackage.Save(Path.Combine(root, "output"), root, new[] { snapshot },
         new ExportRequest(ExportSource.Console, ExportFormat.Json, "archives"), false, false, true,
-        archives: new[] { "closed.INFO.txt", "active.INFO.txt", "../other.cfg" }, activePaths: new[] { active },
+        archives: new[] { "closed.INFO.txt", "active.INFO.txt", "../other.cfg", "ed.log", "legacy.INFO.txt" }, activePaths: new[] { active },
         bytes: (b,t) => { copied=b; total=t; if(b>0) chunks++; });
       using (var zip = System.IO.Compression.ZipFile.OpenRead(package)) {
-        Check(zip.GetEntry("Attachments/GameData/KSPDev/logs/closed.INFO.txt").Length == 150000
-          && zip.GetEntry("Attachments/GameData/KSPDev/logs/active.INFO.txt") == null
+        Check(zip.GetEntry("Attachments/Logs/LogConsoleEnhanced/logs/closed.INFO.txt").Length == 150000
+          && zip.GetEntry("Attachments/Logs/LogConsoleEnhanced/logs/active.INFO.txt") == null
+          && zip.GetEntry("Attachments/Logs/LogConsoleEnhanced/logs/ed.log") == null
+          && zip.GetEntry("Attachments/Logs/LogConsoleEnhanced/logs/legacy.INFO.txt") == null
           && zip.GetEntry("InstalledMods.txt") != null, "selected ZIP archives plus inventory");
       }
       Check(copied == total && total == 150000 && chunks >= 3, "attachment progress reports chunk-level bytes");
+      using (var writer = new StreamWriter(new FileStream(active, FileMode.Append, FileAccess.Write, FileShare.Read))) {
+        writer.Write(" current"); writer.Flush();
+        long originalLength = new FileInfo(active).Length;
+        var currentZip = DiagnosticPackage.Save(Path.Combine(root, "output"), root, new[] { snapshot },
+          new ExportRequest(ExportSource.Console, ExportFormat.Json, "current-archives"), false, false, false,
+          archives: new[] { "active.INFO.txt", "../other.cfg", "legacy.INFO.txt" },
+          activePaths: new[] { active }, includeActiveArchives: true);
+        using (var zip = System.IO.Compression.ZipFile.OpenRead(currentZip)) {
+          Check(zip.GetEntry("Attachments/Logs/LogConsoleEnhanced/logs/active.INFO.txt").Length == originalLength
+              && zip.Entries.Count(e => e.FullName.StartsWith("Attachments/")) == 1,
+            "current writer can be copied read-only without adding unrelated attachments");
+        }
+        writer.Write(" still logging"); writer.Flush();
+        Check(new FileInfo(active).Length > originalLength, "active writer remains open after export");
+      }
+
       using (var cancellation = new System.Threading.CancellationTokenSource()) {
         bool cancelled = false;
         try {
@@ -759,11 +851,171 @@ static class Program {
         Check(cancelled && !File.Exists(Path.Combine(root, "output", "cancel-attachment.zip"))
           && !Directory.GetFiles(Path.Combine(root, "output"), "*.tmp").Any(), "cancel mid-attachment leaves no partial output");
       }
+      var selectedArchiveNames = new[] { "closed.INFO.txt", "active.INFO.txt" };
+      byte[] closedBeforeRedaction = File.ReadAllBytes(Path.Combine(archiveDir, "closed.INFO.txt"));
+      byte[] activeBeforeRedaction = File.ReadAllBytes(active);
       var safe = DiagnosticPackage.Save(Path.Combine(root, "output"), root, new[] { snapshot },
         new ExportRequest(ExportSource.Console, ExportFormat.Json, "safe"), false, false, false,
-        redacted: true, archives: new[] { "closed.INFO.txt" });
+        redacted: true, archives: selectedArchiveNames, activePaths: new[] { active }, includeActiveArchives: true);
       using (var zip = System.IO.Compression.ZipFile.OpenRead(safe))
         Check(!zip.Entries.Any(e => e.FullName.StartsWith("Attachments/")), "privacy excludes selected archives");
+      Check(File.ReadAllBytes(Path.Combine(archiveDir, "closed.INFO.txt")).SequenceEqual(closedBeforeRedaction)
+          && File.ReadAllBytes(active).SequenceEqual(activeBeforeRedaction), "redacted export leaves original archive bytes untouched");
+      var restored = DiagnosticPackage.Save(Path.Combine(root, "output"), root, new[] { snapshot },
+        new ExportRequest(ExportSource.Console, ExportFormat.Json, "restored-archives"), false, false, false,
+        redacted: false, archives: selectedArchiveNames, activePaths: new[] { active }, includeActiveArchives: true);
+      using (var zip = System.IO.Compression.ZipFile.OpenRead(restored))
+        Check(zip.Entries.Count(e => e.FullName.StartsWith("Attachments/")) == 2
+          && zip.GetEntry("Attachments/Logs/LogConsoleEnhanced/logs/closed.INFO.txt").Length == closedBeforeRedaction.Length
+          && zip.GetEntry("Attachments/Logs/LogConsoleEnhanced/logs/active.INFO.txt").Length == activeBeforeRedaction.Length,
+          "same current and closed archive selection may be exported once redaction is disabled");
+    } finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+  }
+
+  static byte[] ReadSharedArchive(string path) {
+    using (var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+    using (var copy = new MemoryStream()) {
+      input.CopyTo(copy);
+      return copy.ToArray();
+    }
+  }
+
+  static void TestArchiveRedaction() {
+    var token = System.Threading.CancellationToken.None;
+    var utf8 = new System.Text.UTF8Encoding(false, true);
+    Check(ArchiveExportPolicy.Effective(ArchiveExportMode.Raw, true) == ArchiveExportMode.Exclude
+        && ArchiveExportPolicy.Effective(ArchiveExportMode.Raw, false) == ArchiveExportMode.Raw
+        && ArchiveExportPolicy.Effective(ArchiveExportMode.Redacted, true) == ArchiveExportMode.Redacted
+        && ArchiveExportPolicy.Effective(ArchiveExportMode.Redacted, false) == ArchiveExportMode.Redacted
+        && ArchiveExportPolicy.Effective(ArchiveExportMode.Exclude, false) == ArchiveExportMode.Exclude
+        && ArchiveExportPolicy.Effective((ArchiveExportMode)99, false) == ArchiveExportMode.Exclude,
+        "archive mode policy blocks raw with privacy and fails closed on invalid mode");
+    // Path and Unicode both cross 64 KiB input boundaries. Preserve mixed
+    // line endings, empty lines, and the unterminated last line.
+    string prefix = new string('x', 65530);
+    string privateRoot = "C:\\Private\\KSP";
+    string first = prefix + privateRoot + "\\GameData\\Example.cfg";
+    string separator = "\r\n[WARN] untouched\n\n";
+    string unicodePrefix = new string('y', 2 * 65536 - 1 - utf8.GetByteCount(first + separator));
+    string remainder = separator + unicodePrefix + "é\r[ERROR] /home/private/secret.txt\r\n"
+        + "[EXC] at Method()\t" + privateRoot.Replace('\\', '/') + "/Source.cs:42";
+    string inputText = first + remainder;
+    string expected = prefix + "[PATH]\\GameData\\Example.cfg\r\n[WARN] untouched\n\n" + unicodePrefix + "é\r"
+        + "[ERROR] [PATH]\r\n[EXC] at Method()\t[PATH]/Source.cs:42";
+    byte[] payload = utf8.GetBytes(inputText);
+    long done = 0; int updates = 0;
+    using (var input = new MemoryStream(payload.Concat(utf8.GetBytes("APPENDED PRIVATE TEXT")).ToArray()))
+    using (var output = new StringWriter()) {
+      var stats = ExportPrivacy.RedactArchive(input, output, payload.Length, privateRoot, token,
+        (b,t) => { Check(t == payload.Length && b >= done && b <= t, "bounded byte progress"); done = b; ++updates; });
+      Check(output.ToString() == expected && stats.Lines == 6 && stats.ChangedLines == 3
+          && stats.Replacements == 3 && stats.InputBytes == payload.Length && done == payload.Length && updates >= 3,
+          "streaming archive redaction preserves text, line endings and snapshot boundary");
+      Check(input.Position == payload.Length, "redactor never reads beyond initial length");
+    }
+    using (var input = new MemoryStream(new byte[] { 0xef, 0xbb, 0xbf, 0x61, 0x0a }))
+    using (var output = new StringWriter()) {
+      var stats = ExportPrivacy.RedactArchive(input, output, input.Length, privateRoot, token);
+      Check(output.ToString() == "a\n" && stats.Lines == 1 && stats.Replacements == 0, "UTF-8 BOM accepted");
+    }
+    using (var input = new MemoryStream(utf8.GetBytes(new string('x', ExportPrivacy.MaxArchiveLineChars + 1))))
+    using (var output = new StringWriter()) {
+      bool failed = false;
+      try { ExportPrivacy.RedactArchive(input, output, input.Length, privateRoot, token); }
+      catch (InvalidDataException) { failed = true; }
+      Check(failed && output.ToString().Length == 0, "oversize line fails closed without copying fragments");
+    }
+    using (var input = new MemoryStream(utf8.GetBytes("short")))
+    using (var output = new StringWriter()) {
+      bool failed = false;
+      try { ExportPrivacy.RedactArchive(input, output, input.Length + 1, privateRoot, token); }
+      catch (EndOfStreamException) { failed = true; }
+      Check(failed, "truncated snapshot fails closed");
+    }
+
+    string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+    try {
+      string dir = DiskLogCleanup.DirectoryPath(root), output = Path.Combine(root, "exports");
+      Directory.CreateDirectory(dir);
+      string closed = Path.Combine(dir, "closed.INFO.txt"), active = Path.Combine(dir, "active.ERROR.txt");
+      string bad = Path.Combine(dir, "invalid.log");
+      File.WriteAllBytes(closed, payload);
+      File.WriteAllText(active, "[ERROR] " + root + "/GameData/A.cfg\n", utf8);
+      File.WriteAllBytes(bad, new byte[] { 0xff, 0xfe, 0x00, 0x00 });
+      File.WriteAllText(Path.Combine(root, "KSP.log"), "UNREDACTED RAW LOG");
+      string[] marks = { "closed.INFO.txt", "active.ERROR.txt" };
+      string[] activePaths = { active };
+      string rawPath = "Attachments/" + LogPaths.PersistentDirectory + "/";
+      string redactedPath = "Attachments/Redacted/" + LogPaths.PersistentDirectory + "/";
+      var report = new ExportSnapshot(ExportSource.Console, DateTime.UtcNow, "", new ExportRecord[0]);
+      Func<string,ExportRequest> request = name => new ExportRequest(ExportSource.Console, ExportFormat.Log, name);
+      foreach (var mode in new[] { ArchiveExportMode.Exclude, ArchiveExportMode.Raw }) {
+        string zipPath = DiagnosticPackage.Save(output, root, new[] { report }, request("private-" + mode),
+          true, true, false, redacted: true, archives: marks, activePaths: activePaths, includeActiveArchives: true, archiveMode: mode);
+        using (var zip = System.IO.Compression.ZipFile.OpenRead(zipPath))
+          Check(!zip.Entries.Any(e => e.FullName.StartsWith("Attachments/")), "report privacy blocks raw archive and other attachments: " + mode);
+      }
+      using (var writer = new StreamWriter(new FileStream(active, FileMode.Append, FileAccess.Write, FileShare.Read), utf8)) {
+        writer.Write("[INFO] still active\n"); writer.Flush();
+        byte[] activeOriginal = ReadSharedArchive(active);
+        var zipPath = DiagnosticPackage.Save(output, root, new[] { report }, request("redacted-archives"),
+          true, true, false, redacted: true, archives: marks.Concat(new[] { "../KSP.log", "missing.log" }).ToArray(),
+          activePaths: activePaths, includeActiveArchives: true, archiveMode: ArchiveExportMode.Redacted);
+        using (var zip = System.IO.Compression.ZipFile.OpenRead(zipPath)) {
+          Check(zip.Entries.Count(e => e.FullName.StartsWith("Attachments/")) == 2
+              && zip.GetEntry(rawPath + "closed.INFO.txt") == null && zip.GetEntry("Attachments/KSP.log") == null,
+              "only selected redacted archives are included, not raw or unrelated files");
+          using (var reader = new StreamReader(zip.GetEntry(redactedPath + "closed.INFO.txt").Open())) {
+            string content = reader.ReadToEnd();
+            // This package uses the actual KSP root; the example private
+            // Windows path is still covered by the generic path matcher.
+            Check(!content.Contains("Private") && !content.Contains("/home/private")
+                && content.Contains("[WARN] untouched") && content.Contains("é"), "closed archive path redaction");
+          }
+          using (var reader = new StreamReader(zip.GetEntry(redactedPath + "active.ERROR.txt").Open()))
+            Check(reader.ReadToEnd() == "[ERROR] [PATH]/GameData/A.cfg\n[INFO] still active\n",
+              "active archive redacted without stopping writer");
+          using (var reader = new StreamReader(zip.GetEntry("ExportSummary.txt").Open())) {
+            string summary = reader.ReadToEnd();
+            Check(summary.Contains("Redacted archive totals: 2 files") && summary.Contains("path replacements")
+                && summary.Contains("Selected archive unavailable."), "summary has statistics and missing selection notices");
+          }
+        }
+        Check(File.ReadAllBytes(closed).SequenceEqual(payload) && ReadSharedArchive(active).SequenceEqual(activeOriginal),
+          "redacted package never changes either original");
+        writer.Write("continued\n"); writer.Flush();
+        Check(new FileInfo(active).Length > activeOriginal.Length, "active writer continues after redacted package");
+      }
+      string independent = DiagnosticPackage.Save(output, root, new[] { report }, request("independent-redaction"),
+        false, false, false, redacted: false, archives: new[] { "closed.INFO.txt" }, archiveMode: ArchiveExportMode.Redacted);
+      using (var zip = System.IO.Compression.ZipFile.OpenRead(independent))
+        Check(zip.GetEntry(redactedPath + "closed.INFO.txt") != null && zip.GetEntry(rawPath + "closed.INFO.txt") == null,
+          "archive redaction can be independently selected when report privacy is off");
+      string raw = DiagnosticPackage.Save(output, root, new[] { report }, request("explicit-raw"),
+        false, false, false, archives: new[] { "closed.INFO.txt" }, archiveMode: ArchiveExportMode.Raw);
+      using (var zip = System.IO.Compression.ZipFile.OpenRead(raw))
+      using (var stream = zip.GetEntry(rawPath + "closed.INFO.txt").Open())
+      using (var copy = new MemoryStream()) {
+        stream.CopyTo(copy);
+        Check(copy.ToArray().SequenceEqual(payload), "explicit raw archive mode retains exact bytes");
+      }
+      bool invalidFailed = false;
+      try {
+        DiagnosticPackage.Save(output, root, new[] { report }, request("invalid-archive"),
+          false, false, false, redacted: true, archives: new[] { "invalid.log" }, archiveMode: ArchiveExportMode.Redacted);
+      } catch (System.Text.DecoderFallbackException) { invalidFailed = true; }
+      Check(invalidFailed && !File.Exists(Path.Combine(output, "invalid-archive.zip"))
+          && !Directory.GetFiles(output, "*.tmp").Any(), "invalid encoding aborts package with no raw fallback or partial ZIP");
+      using (var cancellation = new System.Threading.CancellationTokenSource()) {
+        bool cancelled = false;
+        try {
+          DiagnosticPackage.Save(output, root, new[] { report }, request("cancel-redaction"), false, false, false,
+            token: cancellation.Token, redacted: true, archives: new[] { "closed.INFO.txt" },
+            bytes: (b,t) => { if (b > 0) cancellation.Cancel(); }, archiveMode: ArchiveExportMode.Redacted);
+        } catch (OperationCanceledException) { cancelled = true; }
+        Check(cancelled && !File.Exists(Path.Combine(output, "cancel-redaction.zip"))
+          && !Directory.GetFiles(output, "*.tmp").Any(), "cancel redaction deletes partial ZIP");
+      }
     } finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
   }
 
@@ -880,6 +1132,7 @@ static class Program {
       TestExportCancellation();
       TestExportPhase9();
       TestExportRemaining();
+      TestArchiveRedaction();
       TestStoredZipWriter();
       TestSessionSettingsMigration();
       TestMatching();

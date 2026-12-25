@@ -9,8 +9,10 @@ namespace KSPDev.LogConsoleEnhanced {
 static class DiagnosticPackage {
   internal static string Save(string directory, string root, IEnumerable<ExportSnapshot> reports,
       ExportRequest request, bool rawLogs, bool config, bool system, CancellationToken token = default(CancellationToken), Action tick = null, Action<string> stage = null, bool redacted = false, string[] archives = null, string[] activePaths = null,
-      Action<long,long> bytes = null) {
+      Action<long,long> bytes = null, bool includeActiveArchives = false, ArchiveExportMode? archiveMode = null) {
     token.ThrowIfCancellationRequested();
+    // Legacy callers retain raw behavior only when report redaction is off.
+    var mode = ArchiveExportPolicy.Effective(archiveMode ?? ArchiveExportMode.Raw, redacted);
     Directory.CreateDirectory(directory);
     string path = Path.Combine(directory, request.FileStem + ".zip");
     string temp = Path.Combine(directory, ".export-" + Guid.NewGuid().ToString("N") + ".tmp");
@@ -19,7 +21,7 @@ static class DiagnosticPackage {
       using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
         created = true;
         using (var zip = new StoredZipWriter(stream, token)) {
-          var summary = new List<string> { "LogConsoleEnhanced diagnostic package", "Created UTC: " + DateTime.UtcNow.ToString("o"), redacted ? "Best-effort privacy redaction; raw attachments excluded." : "No automatic privacy redaction." };
+          var summary = new List<string> { "LogConsoleEnhanced diagnostic package", "Created UTC: " + DateTime.UtcNow.ToString("o"), redacted ? "Best-effort privacy redaction; raw attachments excluded." : "Report privacy redaction disabled." };
           foreach (var report in reports) {
             token.ThrowIfCancellationRequested();
             if (stage != null) stage("Writing " + report.Source);
@@ -50,13 +52,32 @@ static class DiagnosticPackage {
             AddFile(zip, root, "GameData/ModuleManager.ConfigCache", summary, token, stage, bytes);
             AddFile(zip, root, "GameData/LogConsoleEnhanced/PluginData/settings.cfg", summary, token, stage, bytes);
           }
-          if (!redacted && archives != null && archives.Length > 0) {
-            var available = new HashSet<string>(ExportAttachments.Archives(root, activePaths ?? new string[0]), StringComparer.Ordinal);
+          summary.Add("Archive handling: " + mode);
+          long redactedFiles = 0, inputBytes = 0, lines = 0, changedLines = 0, replacements = 0;
+          if (mode != ArchiveExportMode.Exclude && archives != null && archives.Length > 0) {
+            var available = new HashSet<string>(ExportAttachments.Archives(root, activePaths ?? new string[0], includeActiveArchives), StringComparer.Ordinal);
             foreach (string name in archives.Distinct()) {
               token.ThrowIfCancellationRequested();
               if (!available.Contains(name)) { summary.Add("Selected archive unavailable."); continue; }
-              AddFile(zip, root, "GameData/KSPDev/logs/" + name, summary, token, stage, bytes);
+              // Read-only bounded copy; never stop or reopen an active writer.
+              string relative = LogPaths.PersistentDirectory + "/" + name;
+              if (mode == ArchiveExportMode.Redacted) {
+                var stats = AddRedactedArchive(zip, root, relative, summary, token, stage, bytes);
+                if (stats != null) {
+                  ++redactedFiles;
+                  inputBytes += stats.InputBytes; lines += stats.Lines;
+                  changedLines += stats.ChangedLines; replacements += stats.Replacements;
+                }
+              } else {
+                AddFile(zip, root, relative, summary, token, stage, bytes);
+              }
             }
+          }
+          if (mode == ArchiveExportMode.Redacted) {
+            summary.Add("Redacted archive totals: " + redactedFiles + " files; " + inputBytes
+                + " input bytes; " + lines + " lines; " + changedLines + " changed lines; "
+                + replacements + " path replacements.");
+            summary.Add("Archive text redaction is best effort; names and other metadata are not anonymized. Review before sharing.");
           }
           WriteText(zip, "ExportSummary.txt", string.Join("\n", summary));
           token.ThrowIfCancellationRequested();
@@ -72,6 +93,31 @@ static class DiagnosticPackage {
   static void WriteText(StoredZipWriter zip, string name, string text) {
     using (var writer = new StreamWriter(zip.OpenEntry(name), new UTF8Encoding(false))) writer.Write(text);
   }
+  // Never write the raw input to a ZIP entry or temporary file in this branch.
+  // A decoding, redaction, read or write failure aborts the entire temporary ZIP.
+  static ExportPrivacy.ArchiveStatistics AddRedactedArchive(StoredZipWriter zip, string root, string relative,
+      List<string> summary, CancellationToken token, Action<string> stage, Action<long,long> bytes) {
+    token.ThrowIfCancellationRequested();
+    if (stage != null) stage("Redacting " + relative);
+    if (bytes != null) bytes(0, 0);
+    string source = Path.Combine(root, relative);
+    if (!File.Exists(source)) { summary.Add("Missing: " + relative); return null; }
+    if ((File.GetAttributes(source) & FileAttributes.ReparsePoint) != 0)
+      throw new IOException("Redirected archive cannot be redacted.");
+    for (var parent = new DirectoryInfo(Path.GetDirectoryName(source)); parent != null; parent = parent.Parent)
+      if ((parent.Attributes & FileAttributes.ReparsePoint) != 0)
+        throw new IOException("Redirected archive directory cannot be redacted.");
+    ExportPrivacy.ArchiveStatistics result;
+    using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+    using (var writer = new StreamWriter(zip.OpenEntry("Attachments/Redacted/" + relative), new UTF8Encoding(false, true))) {
+      long total = input.Length;
+      result = ExportPrivacy.RedactArchive(input, writer, total, root, token, bytes);
+    }
+    summary.Add("Included redacted: " + relative + " | " + result.InputBytes + " input bytes; "
+        + result.Lines + " lines; " + result.ChangedLines + " changed lines; " + result.Replacements + " path replacements.");
+    return result;
+  }
+
   static void AddFile(StoredZipWriter zip, string root, string relative, List<string> summary, CancellationToken token, Action<string> stage, Action<long,long> bytes, string sourceOverride = null) {
     token.ThrowIfCancellationRequested();
     if (stage != null) stage("Copying " + relative);

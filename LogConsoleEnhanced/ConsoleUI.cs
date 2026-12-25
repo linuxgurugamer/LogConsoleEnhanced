@@ -114,9 +114,9 @@ sealed partial class ConsoleUI : MonoBehaviour {
   static Color exceptionLogColor = Color.magenta;
 
   [PersistentField("solidBackground")]
-  static bool solidBackground = false;
+  static bool solidBackground = true;
   [PersistentField("ColorSchema/background")]
-  static Color solidBackgroundColor = new Color(0.08f, 0.08f, 0.08f, 1f);
+  static Color solidBackgroundColor = new Color(0.3f, 0.3f, 0.3f, 1f);
   [PersistentField("highlightFilterMatches")]
   static bool highlightFilterMatches = true;
   // Session-only override; never serialized into settings or session.cfg.
@@ -267,6 +267,11 @@ sealed partial class ConsoleUI : MonoBehaviour {
     }
     ConfigAccessor.ReadFieldsInType(
         ConsoleUI.diskLogAggregator.GetType(), ConsoleUI.diskLogAggregator);
+    var upgradedLogPath = LogPaths.UpgradePersistentDirectory(KSPUtil.ApplicationRootPath, diskLogAggregator.logFilePath);
+    if (upgradedLogPath != diskLogAggregator.logFilePath) {
+      diskLogAggregator.logFilePath = upgradedLogPath;
+      SaveStartupSettings(diskLogAggregator.GetType(), diskLogAggregator);
+    }
     ConfigAccessor.ReadFieldsInType(
         ConsoleUI.rawLogAggregator.GetType(), ConsoleUI.rawLogAggregator);
     ConfigAccessor.ReadFieldsInType(
@@ -332,7 +337,10 @@ sealed partial class ConsoleUI : MonoBehaviour {
 
   /// <summary>Actually renders the console window.</summary>
   void OnGUI() {
-    if (Event.current.type == EventType.Layout) PollExportJob();
+    if (Event.current.type == EventType.Layout) {
+      PollExportJob();
+      UpdateAnywhereWindowDrag();
+    }
     // Init skin styles.
     PreparePresentationStyles();
 
@@ -344,6 +352,7 @@ sealed partial class ConsoleUI : MonoBehaviour {
       if (Event.current.shift) {
         // Recovery when a deliberately unrestricted window is completely off screen.
         CancelWindowResize();
+        CancelAnywhereWindowDrag();
         windowRect = DefaultConsoleRect();
         isConsoleVisible = true;
       } else {
@@ -356,6 +365,7 @@ sealed partial class ConsoleUI : MonoBehaviour {
           GuiActionAcceptQuickFilter();
         }
         CancelWindowResize();
+        CancelAnywhereWindowDrag();
         SaveWindowSession();
       }
       Event.current.Use();
@@ -408,6 +418,7 @@ sealed partial class ConsoleUI : MonoBehaviour {
             SilenceWindowId, silenceWindowRect, GUISilenceRulesWindow, "Manage Silence Rules");
       }
       if (exportWindowOpen) DrawExportWindow();
+      if (archiveWindowOpen && exportWindowOpen && exportZip && !ExportBusy) DrawArchiveWindow();
     }
   }
 
@@ -417,6 +428,7 @@ sealed partial class ConsoleUI : MonoBehaviour {
     // Allocate this control before the dynamic rows and toolbar, keeping its ID stable.
     var resizeId = GUIUtility.GetControlID(WindowId + 100, FocusType.Passive);
     DrawResizeHandle(resizeId);
+    HandleAnywhereWindowDrag(windowId, windowRect);
     // Only show the logs snapshot when it's safe to change the GUI layout.
     if (guiActions.ExecutePendingGuiActions()) {
       UpdateLogsView();
@@ -442,9 +454,45 @@ sealed partial class ConsoleUI : MonoBehaviour {
     } finally {
       GUILayout.EndArea();
     }
+    if (consoleTab == 0 && Event.current.type == EventType.Repaint
+        && !string.IsNullOrEmpty(GUI.tooltip)) {
+      DrawQuickFilterTooltip(GUI.tooltip);
+    }
     // Controls and the resize grip get first chance to consume mouse events.
     // Unclaimed space anywhere in the window can initiate a drag.
     GUI.DragWindow();
+  }
+
+  GUIStyle quickFilterTooltipStyle;
+  void DrawQuickFilterTooltip(string tooltip) {
+    if (quickFilterTooltipStyle == null) {
+      quickFilterTooltipStyle = new GUIStyle(GUI.skin.box) {
+        alignment = TextAnchor.MiddleLeft, wordWrap = true,
+        padding = new RectOffset(8, 8, 5, 5)
+      };
+      quickFilterTooltipStyle.normal.textColor = Color.white;
+    }
+    var content = new GUIContent(tooltip);
+    var width = Mathf.Min(320f, Mathf.Max(1f, windowRect.width - 12f));
+    var height = quickFilterTooltipStyle.CalcHeight(content, width);
+    var mouse = Event.current.mousePosition;
+    var rect = new Rect(Mathf.Clamp(mouse.x + 12f, 0f, Mathf.Max(0f, windowRect.width - width)),
+        Mathf.Clamp(mouse.y - height - 8f, 0f, Mathf.Max(0f, windowRect.height - height)),
+        width, height);
+    var oldColor = GUI.color;
+    var oldBackground = GUI.backgroundColor;
+    var oldContent = GUI.contentColor;
+    try {
+      GUI.color = Color.white;
+      GUI.backgroundColor = Color.white;
+      GUI.contentColor = Color.white;
+      GUI.DrawTexture(rect, Texture2D.blackTexture);
+      GUI.Label(rect, content, quickFilterTooltipStyle);
+    } finally {
+      GUI.color = oldColor;
+      GUI.backgroundColor = oldBackground;
+      GUI.contentColor = oldContent;
+    }
   }
 
   void GUIDrawLogTab() {
@@ -552,79 +600,80 @@ sealed partial class ConsoleUI : MonoBehaviour {
     }
   }
 
+  Vector2 toolbarScrollPosition;
+
   /// <summary>Creates controls for the console.</summary>
   void GUICreateToolbar() {
-    using (new GUILayout.HorizontalScope()) {
-      // Window size/snap.
-      if (GUILayout.Button("\u21d5", MinSizeLayout)) {
-        pendingWindowRect = new Rect(Margin, Margin,
-                              Screen.width - Margin * 2, Screen.height - Margin * 2);
-      }
-      if (GUILayout.Button("\u21d1", MinSizeLayout)) {
-        pendingWindowRect = new Rect(Margin, Margin,
-                              Screen.width - Margin * 2, (Screen.height - Margin * 2) / 3);
-      }
-      if (GUILayout.Button("\u21d3", MinSizeLayout)) {
-        var clientHeight = (Screen.height - 2 * Margin) / 3;
-        pendingWindowRect = new Rect(Margin, Screen.height - Margin - clientHeight,
-                              Screen.width - Margin * 2, clientHeight);
-      }
-
-      using (new GuiEnabledStateScope(!quickFilterInputEnabled)) {
-        // Clear logs in the current aggregator.
-        if (GUILayout.Button("Clear logs")) {
-          guiActions.Add(GuiActionClearLogs);
+    toolbarScrollPosition = GUILayout.BeginScrollView(toolbarScrollPosition, false, false,
+        GUILayout.ExpandHeight(false));
+    try {
+      using (new GUILayout.HorizontalScope()) {
+        // Window size/snap.
+        if (GUILayout.Button("\u21d5", MinSizeLayout)) {
+          pendingWindowRect = new Rect(Margin, Margin,
+                                Screen.width - Margin * 2, Screen.height - Margin * 2);
+        }
+        if (GUILayout.Button("\u21d1", MinSizeLayout)) {
+          pendingWindowRect = new Rect(Margin, Margin,
+                                Screen.width - Margin * 2, (Screen.height - Margin * 2) / 3);
+        }
+        if (GUILayout.Button("\u21d3", MinSizeLayout)) {
+          var clientHeight = (Screen.height - 2 * Margin) / 3;
+          pendingWindowRect = new Rect(Margin, Screen.height - Margin - clientHeight,
+                                Screen.width - Margin * 2, clientHeight);
         }
 
-        if (GUILayout.Button("Clear marks (" + exportSelectedIds.Count + ")", MinSizeLayout))
-          guiActions.Add(() => { exportSelectedIds.Clear(); exportRefreshPending = true; });
-        // Log mode selection. 
-        GUI.changed = false;
-        var showMode = GUILayout.SelectionGrid(
-            (int) logShowMode, logShowingModes, logShowingModes.Length, MinSizeLayout);
-        logsViewChanged |= GUI.changed;
-        if (GUI.changed) {
-          guiActions.Add(() => GuiActionSetMode((ShowMode) showMode));
-        }
+        using (new GuiEnabledStateScope(!quickFilterInputEnabled)) {
+          // Clear logs in the current aggregator.
+          if (GUILayout.Button("Clear logs", MinSizeLayout)) {
+            guiActions.Add(GuiActionClearLogs);
+          }
 
-        // Paused state selection.
-        GUI.changed = false;
-        var isPaused = GUILayout.Toggle(logUpdateIsPaused, "PAUSED", MinSizeLayout);
-        if (GUI.changed) {
-          guiActions.Add(() => GuiActionSetPaused(isPaused));
+          if (GUILayout.Button("Clear marks (" + exportSelectedIds.Count + ")", MinSizeLayout))
+            guiActions.Add(() => { exportSelectedIds.Clear(); exportRefreshPending = true; });
+          // Log mode selection. 
+          GUI.changed = false;
+          var showMode = GUILayout.SelectionGrid(
+              (int) logShowMode, logShowingModes, logShowingModes.Length, MinSizeLayout);
+          logsViewChanged |= GUI.changed;
+          if (GUI.changed) {
+            guiActions.Add(() => GuiActionSetMode((ShowMode) showMode));
+          }
+
+          // Paused state selection.
+          GUI.changed = false;
+          var isPaused = GUILayout.Toggle(logUpdateIsPaused, "PAUSED", MinSizeLayout);
+          if (GUI.changed) {
+            guiActions.Add(() => GuiActionSetPaused(isPaused));
+          }
+
+          // Keep the severity toggles together at the right of PAUSED.
+          GUILayout.FlexibleSpace();
+          // Draw logs filter by level and refresh logs when filter changes.
+          GUI.changed = false;
+          using (new GuiColorScope()) {
+            GUI.contentColor = infoLogColor;
+            showInfo = GUILayout.Toggle(
+                showInfo, string.Format("INFO ({0})", infoLogs), MinSizeLayout);
+            GUI.contentColor = warningLogColor;
+            showWarning = GUILayout.Toggle(
+                showWarning, string.Format("WARNING ({0})", warningLogs), MinSizeLayout);
+            GUI.contentColor = errorLogColor;
+            showError = GUILayout.Toggle(
+                showError, string.Format("ERROR ({0})", errorLogs), MinSizeLayout);
+            GUI.contentColor = exceptionLogColor;
+            showException = GUILayout.Toggle(
+                showException, string.Format("EXCEPTION ({0})", exceptionLogs), MinSizeLayout);
+          }
+          logsViewChanged |= GUI.changed;
         }
-        
       }
-      if (GUILayout.Button("Settings", MinSizeLayout)) {
-        guiActions.Add(GuiActionOpenSettingsWindow);
-      }
-      GUILayout.FlexibleSpace();
+    } finally {
+      GUILayout.EndScrollView();
     }
-    using (new GUILayout.HorizontalScope()) {
-      using (new GuiEnabledStateScope(!quickFilterInputEnabled)) {
-        // Draw logs filter by level and refresh logs when filter changes.
-        GUI.changed = false;
-        using (new GuiColorScope()) {
-          GUI.contentColor = infoLogColor;
-          showInfo = GUILayout.Toggle(
-              showInfo, string.Format("INFO ({0})", infoLogs), MinSizeLayout);
-          GUI.contentColor = warningLogColor;
-          showWarning = GUILayout.Toggle(
-              showWarning, string.Format("WARNING ({0})", warningLogs), MinSizeLayout);
-          GUI.contentColor = errorLogColor;
-          showError = GUILayout.Toggle(
-              showError, string.Format("ERROR ({0})", errorLogs), MinSizeLayout);
-          GUI.contentColor = exceptionLogColor;
-          showException = GUILayout.Toggle(
-              showException, string.Format("EXCEPTION ({0})", exceptionLogs), MinSizeLayout);
-        }
-        logsViewChanged |= GUI.changed;
-      }
-      GUILayout.FlexibleSpace();
-    }
 
-    GUICreateDiskCleanupToolbar();
     GUICreateQuickFilterToolbar();
+    GUICreateDiskCleanupToolbar();
     DrawSavedFilters();
     GUICreateSilenceToolbar();
     GUICreatePageToolbar();
@@ -718,7 +767,8 @@ sealed partial class ConsoleUI : MonoBehaviour {
       if (GUILayout.Button("Saved (" + enabledFilters.Length + ")", MinSizeLayout))
         guiActions.Add(() => savedFiltersVisible = !savedFiltersVisible);
       var searchStackTrace = GUILayout.Toggle(
-          quickFilterSearchStackTrace, "Stack trace", MinSizeLayout);
+          quickFilterSearchStackTrace, new GUIContent("Stack trace",
+              "Include captured stack trace text in Quick Filter searches."), MinSizeLayout);
       if (searchStackTrace != quickFilterSearchStackTrace) {
         guiActions.Add(() => {
           GuiActionAcceptQuickFilter();
@@ -727,7 +777,8 @@ sealed partial class ConsoleUI : MonoBehaviour {
         });
       }
       var searchAssemblies = GUILayout.Toggle(
-          quickFilterSearchAssemblies, "Assemblies", MinSizeLayout);
+          quickFilterSearchAssemblies, new GUIContent("Assemblies",
+              "Include managed stack-frame assembly names when available."), MinSizeLayout);
       if (searchAssemblies != quickFilterSearchAssemblies) {
         guiActions.Add(() => {
           GuiActionAcceptQuickFilter();

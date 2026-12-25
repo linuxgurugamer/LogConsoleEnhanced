@@ -38,6 +38,41 @@ static class LogPresentation {
     return Math.Max(lower, initialSize + delta);
   }
 
+  // The splitter reallocates height between the two panes. The bottom-right
+  // window resize grip still changes only the preview; the footer is fixed.
+  internal const float ExportHeaderHeight = 24f;
+  internal const float ExportPanelGap = 6f;
+  internal const float ExportSplitterHeight = 12f;
+  internal const float ExportFooterHeight = 42f;
+  internal const float ExportMinPreviewHeight = 80f;
+  internal const float ExportMinOptionsHeight = 80f;
+
+  internal static float ExportMinimumHeight(float optionsHeight) {
+    return ExportHeaderHeight + optionsHeight + ExportSplitterHeight + ExportPanelGap
+        + ExportMinPreviewHeight + ExportFooterHeight;
+  }
+
+  internal static float ExportInitialOptionsHeight(float initialHeight) {
+    return Math.Max(ExportMinOptionsHeight, Math.Min(405f,
+        initialHeight - ExportMinimumHeight(0f) - 20f));
+  }
+
+  internal static float ExportPreviewHeight(float height, float optionsHeight) {
+    return Math.Max(ExportMinPreviewHeight, height - ExportMinimumHeight(optionsHeight)
+        + ExportMinPreviewHeight);
+  }
+
+  // Use the pointer displacement from the original press, not cumulative
+  // changes, and leave room for both scroll panes plus the fixed footer.
+  internal static float ResizeExportOptionsHeight(float initialOptionsHeight, float delta, float windowHeight) {
+    float maximum = Math.Max(ExportMinOptionsHeight, windowHeight - ExportMinimumHeight(0f));
+    return Math.Max(ExportMinOptionsHeight, Math.Min(maximum, initialOptionsHeight + delta));
+  }
+
+  internal static float ResizeExportHeight(float initialHeight, float delta, float optionsHeight) {
+    return Math.Max(ExportMinimumHeight(optionsHeight), initialHeight + delta);
+  }
+
   internal static string NormalizeLineEndings(string text) {
     return (text ?? "").Replace("\r\n", "\n").Replace('\r', '\n');
   }
