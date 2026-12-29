@@ -359,6 +359,7 @@ sealed partial class ConsoleUI : MonoBehaviour {
       } else {
         isConsoleVisible = !isConsoleVisible;
       }
+      InvalidateDiagnosticTabs();
       if (!isConsoleVisible) {
         confirmDiskCleanup = false;
         GuiActionCloseExportWindow();
@@ -450,6 +451,14 @@ sealed partial class ConsoleUI : MonoBehaviour {
         GUIExceptionTab();
       } else if (consoleTab == 2) {
         GUINotesTab();
+      } else if (consoleTab == 3) {
+        GUIInputLocksTab();
+      } else if (consoleTab == 4) {
+        GUIFlightInfoTab();
+      } else if (consoleTab == 5) {
+        GUIVersionInfoTab();
+      } else if (consoleTab == 6) {
+        GUIDeltaVInfoTab();
       } else {
         GUIDrawLogTab();
       }

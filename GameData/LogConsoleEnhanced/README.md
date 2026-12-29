@@ -34,3 +34,7 @@ Open **Export Data...** beside the three tabs. Version 0.0.1.1 implements the sh
 ## Diagnostic exports (0.0.2.16)
 
 Install ToolbarController and ClickThroughBlocker. The Diagnostics toolbar button opens Simple Diagnostic Export, which requires raw-data confirmation and copies the current on-disk save (if loaded) and diagnostic logs, settings and inventory into a local ZIP. The console Advanced Export button keeps configurable export options, including independent ModuleManager logs/cache and current save. Review raw packages before sharing.
+
+
+## Additional diagnostic tabs (0.0.2.17)
+Input Locks lists current locks and can clear them after confirmation. Flight Info shows live active-vessel telemetry including ground slope on EVA. Version Info lists loaded GameData DLLs. Delta V Info reads KSP's existing flight/editor stock stage results, with optional vacuum, stage, part, engine, propellant and logging detail. See DIAGNOSTIC_TABS.md in the source archive for the full guide.

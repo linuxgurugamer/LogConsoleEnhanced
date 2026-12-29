@@ -7,6 +7,8 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../LogConsoleEnhanced/DeltaVTabSnapshot.cs" Link="DeltaVTabSnapshot.cs" />
+    <Compile Include="../LogConsoleEnhanced/DiagnosticTabModel.cs" Link="DiagnosticTabModel.cs" />
     <Compile Include="../LogConsoleEnhanced/DiagnosticPackage.cs" Link="DiagnosticPackage.cs" />
     <Compile Include="../LogConsoleEnhanced/DiagnosticExtras.cs" Link="DiagnosticExtras.cs" />
     <Compile Include="../LogConsoleEnhanced/StoredZipWriter.cs" Link="StoredZipWriter.cs" />

@@ -16,6 +16,11 @@ static class LogPresentation {
     }
   }
 
+  // The single compact toolbar uses the space remaining beside Advanced Export.
+  internal static float SingleRowTabWidth(float availableWidth) {
+    return Math.Max(1f, availableWidth);
+  }
+
   // Preserve finite saved positions verbatim (including negative and off-screen values).
   // A missing or invalid saved size is the first-open/reset case.
   internal static void RestoreAxis(float position, float size, float screen,

@@ -29,10 +29,13 @@ the former KSPDev/LogConsoleEnhanced/Plugins/PluginData/session.cfg if the new f
 the original remains intact. Notes and detector paths are unchanged. No automatic deletion is performed.
 
 
+## Diagnostic tabs
+Use the four diagnostic tabs to inspect input locks, live flight information, loaded DLL versions, or the stock delta-v simulation. See [Diagnostic tabs](DIAGNOSTIC_TABS.md) for the controls, units, scene requirements and the distinction between available propellant and total vessel supplies.
+
 ## Data export
-Install ToolbarController and ClickThroughBlocker. Click the Diagnostics toolbar icon for Simple export (raw diagnostic ZIP with current logs, system inventory, settings and current save after confirmation). Open **Advanced Export...** beside the three tabs for configurable exports. Export LOG, TXT, CSV, TSV, JSON, HTML, Markdown or diagnostic ZIP packages with multi-row and incremental selection, note annotations, assembly metadata, exception statistics/rules, separate Select Archives window with exclude/raw/redacted modes, streaming archive path redaction and statistics, installed-mod inventory, platform Player.log discovery, presets, background record/byte progress, cancellation and best-effort privacy controls. See the [Export Data guide](EXPORT_DATA.md).
+Install ToolbarController and ClickThroughBlocker. Click the Diagnostics toolbar icon for Simple export (raw diagnostic ZIP with current logs, system inventory, settings and current save after confirmation). Open **Advanced Export...** beside the original source tabs for configurable exports. Export LOG, TXT, CSV, TSV, JSON, HTML, Markdown or diagnostic ZIP packages with multi-row and incremental selection, note annotations, assembly metadata, exception statistics/rules, separate Select Archives window with exclude/raw/redacted modes, streaming archive path redaction and statistics, installed-mod inventory, platform Player.log discovery, presets, background record/byte progress, cancellation and best-effort privacy controls. See the [Export Data guide](EXPORT_DATA.md).
 
 ## Startup compatibility
 Diagnostic ZIPs use a dependency-free STORE writer (no compression assembly is needed at runtime). ZIP files may be larger than earlier versions. If upgrading after a startup crash, rebuild and replace the old DLL; do not copy framework compression DLLs into GameData.
 
-See the [complete user manual](USER_MANUAL.md) for installation, settings, all three tabs and exports.
+See the [complete user manual](USER_MANUAL.md) for installation, settings, all seven tabs and exports.

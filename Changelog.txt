@@ -1,5 +1,14 @@
 Changelog
 
+0.0.2.19
+	Combine all seven tabs on one line.
+
+0.0.2.18
+	Compact both tab rows to half width.
+
+0.0.2.17
+	Add Input Locks, Flight Info, Version Info and Delta V Info tabs.
+
 0.0.2.16
 	Simple Diagnostics toolbar export; independent Advanced MM logs/cache and current save options; raw-data confirmation.
 

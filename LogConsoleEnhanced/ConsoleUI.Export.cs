@@ -210,7 +210,7 @@ sealed partial class ConsoleUI {
       return;
     }
     if (exportWindowOpen) {
-      var source = (ExportSource)consoleTab;
+      var source = DiagnosticTabModel.ExportSourceForTab(consoleTab);
       if (exportSource != source) {
         exportSource = source;
         exportRefreshPending = true;
@@ -222,7 +222,7 @@ sealed partial class ConsoleUI {
     archiveWindowGeometryInitialized = false;
     exportArchiveStatus = "";
     // Match the active tab without affecting its selection or ongoing capture.
-    exportSource = (ExportSource)consoleTab;
+    exportSource = DiagnosticTabModel.ExportSourceForTab(consoleTab);
     exportFormat = ExportFormat.Log;
     exportRedact = true;
     exportZip = exportExtraSources = exportRawLogs = exportConfig = exportSystem = false;
@@ -244,7 +244,7 @@ sealed partial class ConsoleUI {
     if (lastExportPreset != null) {
       ApplyExportPreset(lastExportPreset);
       // Keep the active tab as the initial data source.
-      exportSource = (ExportSource)consoleTab;
+      exportSource = DiagnosticTabModel.ExportSourceForTab(consoleTab);
     }
     RefreshArchiveChoices();
     exportOptionsScroll = Vector2.zero;

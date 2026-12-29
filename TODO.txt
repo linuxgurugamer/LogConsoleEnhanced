@@ -1,0 +1,30 @@
+Add tabs for the following:
+
+Input Locks, with a button  to clear
+Flight Info, containing:
+	Location, Altitude, Radar Altitude, Biome
+	Time, Physics Time Ration,
+	Active Vessel, reference body, Frame of Reference
+	EVA - Current cloap angle
+
+Version Info, listing game version and all active DLLs from the GameData directory
+Delta V Info, containing:
+	list # stage groups, total Dv (vacuum), total burn time.
+	Following toggles:
+		Show Parts, Show Vacuum, Show all Stages, Show Engine Info, Verbose Logging
+		There will be a listbox following.
+		Starting with none of the toggles enabled, show the following in the listbox:
+		In panels:
+			Stage #, # parts in stage (or entire vessel if Show All Stages not enabled), Parts Decoupled
+			Start mass, Dry Mass
+			Fuel Mass, End Mass
+			ISP, Thrust
+			Delta V, TWR
+			Burn Time
+
+		If Show Parts is enabled, then add another panel inside each panel, showing a list of all the parts in the stage (or entire vessel)
+		If Show all stages is enabled, then each panel will show the infor for each stage
+		If Show Engine Info is enabled, then add a panel following each stage:
+			Engine, Type of engine, Max Thrust ASL, ISP ASL, max burn time at full throttle
+			Following all the engines, add panels for propellant showing the following:
+			Propellant, amount, Engine Burns (# units/sec)

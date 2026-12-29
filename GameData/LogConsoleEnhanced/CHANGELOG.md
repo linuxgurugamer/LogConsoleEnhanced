@@ -1,3 +1,14 @@
+# 0.0.2.19
+* Combine all seven tabs into one compact row, keeping Advanced Export on the right. Preserve tab order, labels and window geometry.
+
+# 0.0.2.18
+* Reduce both tab rows to half their previous available width, wrapping long labels in narrow windows. Keep Advanced Export on the right and leave main window sizing unchanged.
+
+# 0.0.2.17
+* Add four diagnostic tabs: Input Locks (confirmed Clear), Flight Info (live position, altitudes, biome, UT/MET, measured physics-time ratio, reference frame and EVA ground slope), Version Info (loaded GameData DLL paths and versions), and Delta V Info.
+* Read stock stage groups in flight and editor, with ASL/vacuum selection, whole-vessel or per-stage part lists, engine and stage-specific propellant details, and throttled opt-in logging. Preserve the existing three export sources when opening Advanced Export from a diagnostic tab.
+* Keep the ToolbarController dependency correction and add diagnostic model/snapshot regression tests.
+
 # 0.0.2.16
 * Add Simple Diagnostic Export via a new ToolbarController diagnostics button and 32×32 icon. After explicit raw-data confirmation, package current log writers, KSP/Player/Exception Detector/MM logs, MM cache, game/mod settings, system/mod/assembly inventory and the current on-disk save folder.
 * Retain Advanced Export with independent ModuleManager log/cache and current-save options, privacy gating and confirmation. Copy save trees read-only, preserve empty directories, report unavailable files, skip redirects and support cancellation and progress. Simple exports do not change Advanced presets or the watermark.

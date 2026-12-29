@@ -8,7 +8,11 @@ using UnityEngine;
 namespace KSPDev.LogConsoleEnhanced {
 
 sealed partial class ConsoleUI {
-  static readonly string[] consoleTabs = { "Log Console", "Exception Detector", "Notes2Log" };
+  // Keep indices stable: console, exceptions, notes, then the diagnostic views.
+  static readonly string[] consoleTabs = {
+    "Log Console", "Exception Detector", "Notes2Log", "Input Locks",
+    "Flight Info", "Version Info", "Delta V Info"
+  };
   int consoleTab;
   List<NotesLibrary.Note> notes = new List<NotesLibrary.Note>();
   int selectedNote = -1;
@@ -16,10 +20,38 @@ sealed partial class ConsoleUI {
   bool notesLoaded;
   Vector2 notesListScroll, noteBodyScroll;
 
+  GUIStyle compactTabStyle, compactTabSourceStyle;
+
+  // All seven tabs share a single compact row. Wrap long labels on narrow windows.
+  int DrawCompactTabs(int selected, string[] labels, float availableWidth) {
+    var source = GUI.skin.button;
+    if (compactTabStyle == null || compactTabSourceStyle != source) {
+      compactTabSourceStyle = source;
+      compactTabStyle = new GUIStyle(source) {
+        name = "LogConsoleEnhancedCompactTab",
+        wordWrap = true,
+        fixedWidth = 0f,
+        fixedHeight = 0f
+      };
+    }
+    float width = LogPresentation.SingleRowTabWidth(availableWidth);
+    float cellWidth = Mathf.Max(1f, width / labels.Length
+        - compactTabStyle.margin.left - compactTabStyle.margin.right);
+    float height = source.fixedHeight;
+    foreach (string label in labels) {
+      height = Mathf.Max(height, compactTabStyle.CalcHeight(new GUIContent(label), cellWidth));
+    }
+    return GUILayout.Toolbar(selected, labels, compactTabStyle,
+        GUILayout.Width(width), GUILayout.Height(Mathf.Ceil(height)));
+  }
+
   void GUIConsoleTabs() {
     int tab;
+    float areaWidth = Mathf.Max(1f, windowRect.width - 16f);
+    float exportWidth = GUI.skin.button.CalcSize(new GUIContent("Advanced Export...")).x;
     using (new GUILayout.HorizontalScope()) {
-      tab = GUILayout.Toolbar(consoleTab, consoleTabs);
+      tab = DrawCompactTabs(consoleTab, consoleTabs, areaWidth - exportWidth - 12f);
+      GUILayout.FlexibleSpace();
       if (GUILayout.Button("Advanced Export...", MinSizeLayout))
         guiActions.Add(GuiActionOpenExportWindow);
     }
@@ -29,6 +61,7 @@ sealed partial class ConsoleUI {
         GUI.FocusControl(null);
         confirmDiskCleanup = false;
         consoleTab = tab;
+        InvalidateDiagnosticTabs();
         if (tab == 2 && !notesLoaded) {
           LoadNotes();
         }

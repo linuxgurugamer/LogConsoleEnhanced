@@ -1,6 +1,6 @@
 # LogConsoleEnhanced User Manual
 
-**Version 0.0.2.16 | Kerbal Space Program 1 (1.12.x)**
+**Version 0.0.2.19 | Kerbal Space Program 1 (1.12.x)**
 
 An in-game log viewer, exception investigator, diagnostic export tool and notebook for players, mod developers and support teams.
 
@@ -18,13 +18,14 @@ An in-game log viewer, exception investigator, diagnostic export tool and notebo
 - [10. Export presets, privacy and progress](#10-export-presets-privacy-and-progress)
 - [11. Settings reference](#11-settings-reference)
 - [12. Troubleshooting and file locations](#12-troubleshooting-and-file-locations)
+- [13. Diagnostic tabs](#13-diagnostic-tabs)
 
 ## 1. Installation and first use
 
 ### Requirements
 
 - Kerbal Space Program 1.12.x (the supported range in the version metadata).
-- ClickThroughBlocker, installed in its normal GameData location.
+- ClickThroughBlocker and ToolbarController, installed in their normal GameData locations.
 - The KSPDev Utils library matching the release; retain the dependency supplied with the release.
 
 Use the compiled release, not the source ZIP, unless you intend to build the mod. The plugin's installation checker expects `GameData/KSPDev/LogConsoleEnhanced/Plugins/LogConsoleEnhanced.dll`. Keep the release's directory structure and dependencies intact. The settings file intentionally resides separately at `GameData/LogConsoleEnhanced/PluginData/settings.cfg`.
@@ -331,7 +332,7 @@ The editor manages known settings, not arbitrary ConfigNode text. Use backups be
 
 Write a Notes2Log marker with reproduction steps. Reproduce the issue, inspect it in Exception Detector, then export the relevant console rows and detector details as a ZIP. Add system/mod inventory if useful. Inspect/redact the package before sharing. Include your KSP and mod versions and expected versus observed behavior.
 
-This manual describes the 0.0.2.16 source and its intended behavior. Compilation and in-game acceptance of that release were not verified in the packaging environment.
+This manual describes the 0.0.2.19 source and its intended behavior. Compilation and in-game acceptance of that release were not verified in the packaging environment.
 
 ### Export Data resizing
 
@@ -350,3 +351,7 @@ The save directory is captured from the loaded game on the main thread. No game 
 
 Open **Advanced Export...** beside the console tabs for the existing detailed interface. With diagnostic ZIP selected, turn off report redaction to enable the independent raw attachment toggles: KSP.log/Player.log, ModuleManager logs, ModuleManager cache, game/mod settings and complete current save. Raw attachments are blocked when report redaction is enabled. Selected raw attachments require confirmation; other report/ZIP export functionality and archive-specific redaction are unchanged. Old presets migrate their combined raw/config choices to the corresponding MM options; current save is initially off.
 
+
+## 13. Diagnostic tabs
+
+All seven tabs share one compact row on the main console; long labels wrap if necessary. The three existing source tabs and Advanced Export remain available. See [Diagnostic tabs](DIAGNOSTIC_TABS.md) for detailed field descriptions and usage. Input Locks and Version Info work outside flight; Flight Info requires an active vessel; Delta V Info supports flight and the VAB/SPH when the stock simulation is ready. The additional tabs are live diagnostic views, not additional export record sources. Opening Advanced Export from any of them defaults to the Log Console source.

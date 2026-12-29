@@ -75,6 +75,10 @@
     <Compile Include="NotesLibrary.cs" />
     <Compile Include="NotesStorage.cs" />
     <Compile Include="ConsoleUI.Notes.cs" />
+    <Compile Include="ConsoleUI.DiagnosticTabs.cs" />
+    <Compile Include="ConsoleUI.DeltaV.cs" />
+    <Compile Include="DiagnosticTabModel.cs" />
+    <Compile Include="DeltaVTabSnapshot.cs" />
     <Compile Include="ConsoleUI.Export.cs" />
     <Compile Include="ConsoleUI.ExportArchives.cs" />
     <Compile Include="ConsoleUI.ExportPresets.cs" />

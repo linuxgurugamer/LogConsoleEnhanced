@@ -1,4 +1,4 @@
-# Export Data — user guide (0.0.2.16)
+# Export Data — user guide (0.0.2.17)
 
 ## Simple Diagnostic Export
 
@@ -80,3 +80,5 @@ The bottom **Export preview** panel is bordered and independently scrollable. Le
 Drag the horizontal bar between the upper export options and lower Export preview to redistribute their heights. Drag up to enlarge the preview or down to enlarge the options; the outer window size and fixed footer do not change. Both panes remain scrollable and have a minimum height. Drag the bottom-right `///` grip vertically to resize only the preview, leaving the currently chosen options height fixed. The splitter is hidden while exporting. Refresh preview, centered Export and Close (Cancel export and Close while writing) remain accessible outside the scroll areas. The split resets to the initial layout when a new Export Data session opens.
 
 Include fields uses four aligned columns; all eleven field toggles remain independently selectable.
+
+Opening Advanced Export from Input Locks, Flight Info, Version Info or Delta V Info selects the original Log Console export source. These diagnostic tabs do not add new export record types.

@@ -196,3 +196,9 @@ Run `python Tests/verify_export_splitter.py` for the source-level splitter geome
 ## Simple diagnostics (0.0.2.16)
 
 Run `python Tests/verify_simple_diagnostics.py` and desktop TestSimpleDiagnostics for toolbar wiring, icon dimensions, independent extras, save tree, privacy gating, missing files and cancellation. Runtime checklist: EXPORT_REGRESSION.md.
+
+## Diagnostic tabs (0.0.2.17)
+
+Run `python Tests/verify_diagnostic_tabs.py` from the source root to check tab wiring, export routing, stock API usage, all-off defaults, deferred toggles, stage presentation, version metadata and dependency preservation. The standalone C# suite now links DiagnosticTabModel and DeltaVTabSnapshot with minimal stock-API test doubles. TestDiagnosticTabs verifies stage sorting/selection, per-vessel versus per-stage part membership, stock ASL/vacuum values, per-stage engine/propellant data, safe missing-data handling, detached snapshots, DLL path boundaries and physics-time ratio.
+
+Manual in-game checks: confirm all seven tabs fit and work at default/expanded sizes; verify locks from two mods and clear/cancel behavior; check Flight Info landed, airborne, in orbit, on rails and EVA on a slope; compare Version Info with the game's assembly loader; compare Delta V Info with the stock staging panel in the editor and flight using a multistage craft with crossfeed and multiple engines. Exercise all five toggles and verify verbose output stops when disabled or leaving the tab. Verify Advanced Export opens with an existing source from each tab and both export workflows still work. Actual KSP and .NET builds are not available in the packaging environment.

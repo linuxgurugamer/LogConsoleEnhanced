@@ -336,6 +336,10 @@ static class Program {
   }
 
   static void TestPresentation() {
+    Check(LogPresentation.SingleRowTabWidth(800f) == 800f
+          && LogPresentation.SingleRowTabWidth(320f) == 320f
+          && LogPresentation.SingleRowTabWidth(0f) == 1f,
+          "single tab row uses the available width beside export, with positive minimum");
     var text = "<color=red>PartSculptor PARTSCULPTOR</color>";
     var matches = LogPresentation.FindMatches(text, "partsculptor").ToArray();
     Check(matches.Length == 2 && text.Substring(matches[0].start, matches[0].length) == "PartSculptor"
@@ -1210,6 +1214,96 @@ static class Program {
     } finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
   }
 
+  static void TestDiagnosticTabs() {
+    Check(DiagnosticTabModel.ExportSourceForTab(0) == ExportSource.Console
+        && DiagnosticTabModel.ExportSourceForTab(1) == ExportSource.Exceptions
+        && DiagnosticTabModel.ExportSourceForTab(2) == ExportSource.Notes,
+        "original tab export mappings remain unchanged");
+    Check(Enumerable.Range(3, 4).All(i => DiagnosticTabModel.ExportSourceForTab(i) == ExportSource.Console),
+        "diagnostic tabs open Advanced Export with a valid console source");
+    Check(DiagnosticTabModel.PhysicsTimeRatio(1, 2, false) == 0.5
+        && DiagnosticTabModel.PhysicsTimeRatio(0, 2, false) == 0
+        && double.IsNaN(DiagnosticTabModel.PhysicsTimeRatio(1, 0, false))
+        && double.IsNaN(DiagnosticTabModel.PhysicsTimeRatio(-1, 2, false))
+        && double.IsNaN(DiagnosticTabModel.PhysicsTimeRatio(100, 1, true)),
+        "physics-time ratio handles slowdown, pause, discontinuities and rails");
+    Check(DiagnosticTabModel.Value(double.NaN) == "N/A"
+        && DiagnosticTabModel.Value(double.PositiveInfinity) == "N/A"
+        && DiagnosticTabModel.Value(2.5, "m/s") == "2.5 m/s", "diagnostic number formatting");
+
+    string gameRoot = Path.Combine(Path.GetTempPath(), "KSP");
+    Check(DiagnosticTabModel.GameDataRelativeDll(gameRoot, Path.Combine(gameRoot, "GameData", "Mod", "Mod.dll")) == "Mod/Mod.dll"
+        && DiagnosticTabModel.GameDataRelativeDll(gameRoot, Path.Combine("GameData", "Mod", "Mod.dll")) == "Mod/Mod.dll",
+        "version inventory accepts absolute and relative GameData DLL paths");
+    Check(DiagnosticTabModel.GameDataRelativeDll(gameRoot, Path.Combine(gameRoot, "GameDataOther", "Fake.dll")) == null
+        && DiagnosticTabModel.GameDataRelativeDll(gameRoot, Path.Combine("GameData", "..", "KSP_x64_Data", "Unity.dll")) == null
+        && DiagnosticTabModel.GameDataRelativeDll(gameRoot, Path.Combine("GameData", "Mod", "not-a-dll.txt")) == null,
+        "version inventory excludes engine libraries, siblings, traversal and non-DLLs");
+
+    var a = new Part { name = "tank", partInfo = new AvailablePart { title = "Tank" } };
+    var b = new Part { name = "engine", partInfo = new AvailablePart { title = "Engine" } };
+    var c = new Part { name = "capsule", partInfo = new AvailablePart { title = "Capsule" } };
+    var engine = new DeltaVEngineInfo {
+      engine = new ModuleEngines { part = b, engineID = "main", engineType = "LiquidFuel" },
+      thrustASL = 100, ispASL = 250
+    };
+    engine.stageBurnTotals.Add(3, new DeltaVEngineBurnTotals {
+      maxTotalBurnTime = 15,
+      propellantInfo = new System.Collections.Generic.List<DeltaVPropellantInfo> {
+        new DeltaVPropellantInfo { propellant = new Propellant { name = "LiquidFuel" }, amountAvailable = 90, amountPerSecondMaxThrottle = 6 }
+      }
+    });
+    var upper = new DeltaVStageInfo { stage = 1, startMass = 2, deltaVinVac = 200 };
+    upper.parts.Add(new DeltaVPartInfo { part = c });
+    var lower = new DeltaVStageInfo {
+      stage = 3, Decoupled = 2, startMass = 10, dryMass = 4, fuelMass = 6, endMass = 5,
+      ispASL = 250, ispVac = 300, thrustASL = 100, thrustVac = 120, deltaVatASL = 600,
+      deltaVinVac = 800, TWRASL = 1, TWRVac = 1.2f, stageBurnTime = 15
+    };
+    lower.parts.Add(new DeltaVPartInfo { part = a });
+    lower.parts.Add(new DeltaVPartInfo { part = b });
+    lower.enginesActiveInStage.Add(engine);
+    var stock = new VesselDeltaV { IsReady = true, TotalDeltaVVac = 1000, TotalBurnTime = 20 };
+    stock.OperatingStageInfo.Add(upper);
+    stock.OperatingStageInfo.Add(lower);
+    var parts = new[] { a, b, c };
+    var summary = DeltaVTabSnapshot.Capture("test", stock, parts, 3, false, false, false);
+    Check(summary.HasStockData && summary.GroupCount == 2 && summary.TotalVacuum == 1000 && summary.TotalBurnTime == 20
+        && summary.Stages.Length == 1 && summary.Stages[0].Number == 3 && summary.Stages[0].PartCount == 3
+        && summary.Stages[0].Parts.Length == 0 && summary.Stages[0].Engines.Length == 0,
+        "default Dv view shows totals and current group with entire vessel part count; detailed lists off");
+    var all = DeltaVTabSnapshot.Capture("test", stock, parts, 3, true, true, true);
+    Check(all.Stages.Select(x => x.Number).SequenceEqual(new[] { 3, 1 })
+        && all.Stages[0].Parts.SequenceEqual(new[] { "Tank", "Engine" })
+        && all.Stages[1].Parts.SequenceEqual(new[] { "Capsule" })
+        && all.Stages[0].Decoupled == 2 && all.Stages[0].StartMass == 10 && all.Stages[0].DryMass == 4
+        && all.Stages[0].FuelMass == 6 && all.Stages[0].EndMass == 5,
+        "all stages descending with stock group membership, masses and decoupling");
+    Check(all.Stages[0].DvVac == 800 && all.Stages[0].DvAsl == 600 && all.Stages[0].IspVac == 300
+        && all.Stages[0].IspAsl == 250 && all.Stages[0].ThrustVac == 120 && all.Stages[0].ThrustAsl == 100
+        && all.Stages[0].TwrAsl == 1 && all.Stages[0].BurnTime == 15,
+        "ASL and vacuum values stay separate with stock burn time");
+    var detail = all.Stages[0].Engines.Single();
+    Check(detail.ThrustAsl == 100 && detail.IspAsl == 250 && detail.MaxBurnTime == 15
+        && detail.Propellants.Single().Name == "LiquidFuel"
+        && detail.Propellants.Single().Amount == 90 && detail.Propellants.Single().UnitsPerSecond == 6,
+        "engine-specific stage burn totals and propellant demand");
+    var whole = DeltaVTabSnapshot.Capture("test", stock, parts, null, false, true, true);
+    Check(whole.Stages.Single().Parts.Length == 3 && whole.Stages.Single().Number == 3,
+        "editor or unmatched current stage defaults to highest stock stage and all vessel parts");
+    upper.enginesActiveInStage.Add(engine);
+    var missing = DeltaVTabSnapshot.Capture("test", stock, parts, 1, false, false, true);
+    Check(double.IsNaN(missing.Stages.Single().Engines.Single().MaxBurnTime)
+        && !missing.Stages.Single().Engines.Single().PropellantDataAvailable,
+        "missing per-stage engine data is not borrowed from a different stage");
+    engine.stageBurnTotals[3].propellantInfo[0].amountAvailable = 10;
+    Check(detail.Propellants[0].Amount == 90, "rendered snapshot is detached from live stock values");
+    stock.IsReady = false;
+    Check(!DeltaVTabSnapshot.Capture("test", stock, parts, null, true, true, true).HasStockData
+        && !DeltaVTabSnapshot.Capture("test", null, parts, null, true, true, true).HasStockData,
+        "not-ready or absent stock simulation returns unavailable instead of fabricated values");
+  }
+
   static int Main(string[] args) {
     try {
       // Optional: inspect the actual compiled game DLL without loading it or resolving KSP references.
@@ -1233,6 +1327,7 @@ static class Program {
       TestExportRemaining();
       TestArchiveRedaction();
       TestSimpleDiagnostics();
+      TestDiagnosticTabs();
       TestStoredZipWriter();
       TestSessionSettingsMigration();
       TestMatching();
